@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FreshChoice Staff</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>FreshChoice · Inventory</h1>
+    <label>Location
+      <select id="location"></select>
+    </label>
+  </header>
+
+  <main>
+    <section>
+      <h2>Alerts</h2>
+      <div id="alerts">Loading…</div>
+    </section>
+
+    <section>
+      <h2>Stock</h2>
+      <table>
+        <thead>
+          <tr><th>Product</th><th>On hand</th><th>Reserved</th><th>Available</th><th>Expiry</th></tr>
+        </thead>
+        <tbody id="stock"></tbody>
+      </table>
+    </section>
+
+    <!-- TODO (front end): delivery registration form, order pick list -->
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
