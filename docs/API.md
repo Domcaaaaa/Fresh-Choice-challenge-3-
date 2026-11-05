@@ -10,10 +10,12 @@ Errors always look like `{"error": "message"}` with a proper status code
 
 | Method | URL | Purpose |
 |---|---|---|
+| GET | `/locations` | All stores, with opening hours |
 | GET | `/products?category=Fruit` | All products (category optional) |
 | GET | `/products/{id}` | One product |
 | GET | `/stock?location=1` | Stock for one location |
-| POST | `/stock/delivery` | Register a delivery |
+| POST | `/stock/delivery` | Register a delivery (stock goes up) |
+| POST | `/stock/sale` | Register a sale (stock goes down; with `customer_id` it becomes loyalty purchase history) |
 | GET | `/stock/alerts?location=1` | Low stock and products expiring within 2 days |
 
 Example product:
@@ -25,7 +27,7 @@ Example product:
 Example stock row:
 ```json
 {"product_id": 1, "product_name": "Sourdough bread", "location_id": 1,
- "on_hand": 40, "reserved": 2, "available": 38, "min_level": 5, "expiry_date": "2026-11-06"}
+ "on_hand": 40, "min_level": 5, "expiry_date": "2026-11-06"}
 ```
 
 `POST /stock/delivery` body:
@@ -33,26 +35,33 @@ Example stock row:
 {"location_id": 1, "product_id": 3, "quantity": 20, "expiry_date": "2026-11-20"}
 ```
 
-## Orders / click & collect (owner: customer service)
+`POST /stock/sale` body (`customer_id` optional):
+```json
+{"location_id": 1, "product_id": 3, "quantity": 2, "customer_id": 2}
+```
+
+## Customer service chatbot (owner: customer service)
 
 | Method | URL | Purpose |
 |---|---|---|
-| GET | `/locations` | All stores |
-| POST | `/orders` | Place an order (reserves stock) |
-| GET | `/orders/{id}` | One order |
-| GET | `/orders?location=1&status=placed` | Staff pick list |
-| GET | `/orders?customer=2` | A customer's orders |
-| PATCH | `/orders/{id}/status` | `placed → ready → collected`, or `cancelled` |
+| POST | `/chat` | Send a message, get the bot's reply |
+| GET | `/chat/history?customer=2` | A customer's conversation |
+| GET | `/faq` | All FAQ entries the bot uses |
+| GET | `/tickets?status=open` | Staff: questions the bot handed over |
+| PATCH | `/tickets/{id}` | Staff: set status `open`, `in_progress` or `closed` |
 
-`POST /orders` body:
+`POST /chat` body (`customer_id` and `location_id` optional):
 ```json
-{"customer_id": 2, "location_id": 1, "pickup_time": "2026-11-10T17:00",
- "lines": [{"product_id": 1, "quantity": 2}]}
+{"message": "Is oat drink in stock?", "customer_id": 2, "location_id": 1}
 ```
-Returns 409 if a product doesn't have enough available stock.
+Response:
+```json
+{"reply": "Oat drink 1L (aisle 4, shelf C) — Veldhoven: in stock", "intent": "stock", "ticket_id": null}
+```
 
-Stock reservation: placing an order increases `reserved`; collecting decreases
-`on_hand` and `reserved`; cancelling decreases only `reserved`.
+Intents the starting bot understands: `greeting`, `opening_hours`, `stock`,
+`allergens`, `faq`, and `handover` (a ticket is created when it can't help or
+the customer asks for a person).
 
 ## Assistant (owner: shopping assistant)
 
@@ -70,4 +79,5 @@ Stock reservation: placing an order increases `reserved`; collecting decreases
 
 ## Planned (not built yet)
 - `POST /stock/waste` (inventory)
-- `POST /login` (orders), returns the customer with `role` (`customer` or `staff`)
+- `POST /login` (customer service), returns the customer with `role` (`customer` or `staff`)
+- AI upgrade of `/chat` (customer service): language model answers instead of only keyword rules

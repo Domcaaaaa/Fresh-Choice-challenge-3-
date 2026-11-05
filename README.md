@@ -1,22 +1,27 @@
 # FreshChoice: Challenge 3
 
 Prototype IT solution for supermarket FreshChoice covering three challenges:
-**inventory management**, **customer service (click & collect)** and a
+**inventory management**, **customer service (AI chatbot)** and a
 **virtual shopping assistant**. All parts share one Flask back end and one database.
 
 ```
-Staff web app (inventory)   ──┐
-                              ├──►  Flask API  ──►  SQLite database
-Customer app (PWA)          ──┘
+Staff web app (inventory, support tickets)   ──┐
+                                               ├──►  Flask API  ──►  SQLite database
+Customer app (PWA: assistant + chatbot)      ──┘
 ```
+
+How the parts connect:
+- **Inventory** owns products, stores and stock, and registers sales (loyalty purchase history).
+- **Chatbot** answers customer questions using that live data (stock, allergens, opening hours) and an FAQ, and hands over to staff with a support ticket when it can't help.
+- **Assistant** recommends products from purchase history and dietary preferences, and shows where they are in the store.
 
 ## Getting started
 
 ```bash
 cd backend
-python -m venv .venv
-# Windows:      .venv\Scripts\activate
+python3 -m venv .venv
 # macOS/Linux:  source .venv/bin/activate
+# Windows:      .venv\Scripts\activate
 pip install -r requirements.txt
 python seed.py      # creates freshchoice.db with demo data
 python app.py       # starts the server
@@ -34,7 +39,7 @@ Demo logins (once login is built): `staff@freshchoice.test` / `staff123`, `anna@
 | Path | Owner |
 |---|---|
 | `backend/inventory/` | Inventory developer |
-| `backend/orders/` | Customer service developer |
+| `backend/chatbot/` | Customer service developer |
 | `backend/assistant/` | Shopping assistant developer |
 | `frontend/staff-web/`, `frontend/customer-app/` | Front-end developer |
 | `backend/app.py`, `models.py`, `seed.py`, `docs/API.md` | Shared: discuss changes first |
@@ -44,16 +49,22 @@ Demo logins (once login is built): `staff@freshchoice.test` / `staff123`, `anna@
 1. **API first.** Every endpoint is described in [`docs/API.md`](docs/API.md). Update it before changing an endpoint.
 2. **Front end only talks to the API**, never to the database.
 3. **Only a table's owner changes its structure** (see comments in `models.py`).
-4. **One branch per person** (e.g. `inventory`, `orders`, `assistant`, `frontend`). Merge into `main` only code that runs.
+4. **One branch per person** (e.g. `inventory`, `chatbot`, `assistant`, `frontend`). Merge into `main` only code that runs.
 5. **Same demo data for everyone:** run `python seed.py` after pulling changes to `models.py` or `seed.py`.
 6. **Naming:** English, snake_case in JSON and database, every endpoint starts with `/api/`.
 7. **Errors:** `{"error": "message"}` with a proper status code.
+8. **No secrets in Git:** API keys (e.g. for the AI chatbot) go in a `.env` file, which is ignored.
 
-## Planning
+## Planning (6 weeks)
 
-- **Week 1:** schema, API contract, skeleton running for everyone
-- **Weeks 2–3:** build features; integration session at the end of each week
-- **Week 4:** connect everything, fix bugs, prepare the demo
+| Week | Phase | Goal |
+|---|---|---|
+| 1 | Analysis | Understand FreshChoice's problems, requirements per part, skeleton running for everyone |
+| 2 | Advice and design | Advice report, final database schema and API contract, wireframes |
+| 3 | Implementation | Core features per part; integration session at the end of the week |
+| 4 | Implementation | Remaining must-haves, AI upgrade of the chatbot; integration session |
+| 5 | Integration and testing | Connect everything, test with demo scenarios, fix bugs |
+| 6 | Finish | Polish, documentation, prepare and rehearse the demo |
 
 ## Prototype vs production
 

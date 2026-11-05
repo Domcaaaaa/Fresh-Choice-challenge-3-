@@ -9,6 +9,10 @@ from datetime import datetime
 from extensions import db
 
 
+def split_tags(text):
+    return [t for t in (text or "").split(",") if t]
+
+
 # ---------------------------------------------------------------------------
 # INVENTORY (owner: inventory developer)
 # ---------------------------------------------------------------------------
@@ -18,9 +22,11 @@ class Location(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(100), nullable=False)
     town = db.Column(db.String(100), nullable=False)
+    opening_hours = db.Column(db.String(200), default="")  # e.g. "Mon-Sat 08:00-21:00, Sun 12:00-18:00"
 
     def to_dict(self):
-        return {"id": self.id, "name": self.name, "town": self.town}
+        return {"id": self.id, "name": self.name, "town": self.town,
+                "opening_hours": self.opening_hours}
 
 
 class Product(db.Model):
@@ -40,8 +46,8 @@ class Product(db.Model):
             "name": self.name,
             "category": self.category,
             "price": self.price,
-            "allergens": [a for a in (self.allergens or "").split(",") if a],
-            "dietary_tags": [t for t in (self.dietary_tags or "").split(",") if t],
+            "allergens": split_tags(self.allergens),
+            "dietary_tags": split_tags(self.dietary_tags),
             "aisle": self.aisle,
             "shelf": self.shelf,
         }
@@ -53,7 +59,6 @@ class Stock(db.Model):
     product_id = db.Column(db.Integer, db.ForeignKey("products.id"), nullable=False)
     location_id = db.Column(db.Integer, db.ForeignKey("locations.id"), nullable=False)
     on_hand = db.Column(db.Integer, nullable=False, default=0)
-    reserved = db.Column(db.Integer, nullable=False, default=0)
     min_level = db.Column(db.Integer, nullable=False, default=5)   # low-stock threshold
     expiry_date = db.Column(db.Date)
 
@@ -62,28 +67,48 @@ class Stock(db.Model):
 
     __table_args__ = (db.UniqueConstraint("product_id", "location_id"),)
 
-    @property
-    def available(self):
-        return self.on_hand - self.reserved
-
     def to_dict(self):
         return {
             "product_id": self.product_id,
             "product_name": self.product.name,
             "location_id": self.location_id,
             "on_hand": self.on_hand,
-            "reserved": self.reserved,
-            "available": self.available,
             "min_level": self.min_level,
             "expiry_date": self.expiry_date.isoformat() if self.expiry_date else None,
         }
 
 
+class Purchase(db.Model):
+    """Sales register. A sale with a customer_id is loyalty-program purchase
+    history, which the assistant uses for recommendations."""
+    __tablename__ = "purchases"
+    id = db.Column(db.Integer, primary_key=True)
+    product_id = db.Column(db.Integer, db.ForeignKey("products.id"), nullable=False)
+    location_id = db.Column(db.Integer, db.ForeignKey("locations.id"), nullable=False)
+    customer_id = db.Column(db.Integer, db.ForeignKey("customers.id"))  # empty = no loyalty card
+    quantity = db.Column(db.Integer, nullable=False)
+    purchased_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    product = db.relationship("Product")
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "product_id": self.product_id,
+            "product_name": self.product.name,
+            "location_id": self.location_id,
+            "customer_id": self.customer_id,
+            "quantity": self.quantity,
+            "purchased_at": self.purchased_at.isoformat(),
+        }
+
+
 # ---------------------------------------------------------------------------
-# ORDERS / CUSTOMER SERVICE (owner: click & collect developer)
+# CUSTOMER SERVICE CHATBOT (owner: customer service developer)
 # ---------------------------------------------------------------------------
 
 class Customer(db.Model):
+    """Loyalty-program members and staff accounts."""
     __tablename__ = "customers"
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(100), nullable=False)
@@ -95,46 +120,45 @@ class Customer(db.Model):
         return {"id": self.id, "name": self.name, "email": self.email, "role": self.role}
 
 
-class Order(db.Model):
-    __tablename__ = "orders"
+class Faq(db.Model):
+    __tablename__ = "faq"
     id = db.Column(db.Integer, primary_key=True)
-    customer_id = db.Column(db.Integer, db.ForeignKey("customers.id"), nullable=False)
-    location_id = db.Column(db.Integer, db.ForeignKey("locations.id"), nullable=False)
-    pickup_time = db.Column(db.DateTime, nullable=False)
-    # status flow: placed -> ready -> collected   (or placed/ready -> cancelled)
-    status = db.Column(db.String(20), nullable=False, default="placed")
+    keywords = db.Column(db.String(300), nullable=False)  # comma-separated, e.g. "refund,return,money back"
+    question = db.Column(db.String(300), nullable=False)
+    answer = db.Column(db.Text, nullable=False)
+
+    def to_dict(self):
+        return {"id": self.id, "keywords": split_tags(self.keywords),
+                "question": self.question, "answer": self.answer}
+
+
+class ChatMessage(db.Model):
+    __tablename__ = "chat_messages"
+    id = db.Column(db.Integer, primary_key=True)
+    customer_id = db.Column(db.Integer, db.ForeignKey("customers.id"))
+    sender = db.Column(db.String(10), nullable=False)   # "customer" or "bot"
+    text = db.Column(db.Text, nullable=False)
+    intent = db.Column(db.String(30))                   # what the bot thought the question was
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
-    lines = db.relationship("OrderLine", backref="order", cascade="all, delete-orphan")
-
     def to_dict(self):
-        return {
-            "id": self.id,
-            "customer_id": self.customer_id,
-            "location_id": self.location_id,
-            "pickup_time": self.pickup_time.isoformat(),
-            "status": self.status,
-            "lines": [line.to_dict() for line in self.lines],
-            "total": round(sum(l.quantity * l.product.price for l in self.lines), 2),
-        }
+        return {"id": self.id, "customer_id": self.customer_id, "sender": self.sender,
+                "text": self.text, "intent": self.intent,
+                "created_at": self.created_at.isoformat()}
 
 
-class OrderLine(db.Model):
-    __tablename__ = "order_lines"
+class SupportTicket(db.Model):
+    """Created when the bot can't help or the customer asks for a person."""
+    __tablename__ = "support_tickets"
     id = db.Column(db.Integer, primary_key=True)
-    order_id = db.Column(db.Integer, db.ForeignKey("orders.id"), nullable=False)
-    product_id = db.Column(db.Integer, db.ForeignKey("products.id"), nullable=False)
-    quantity = db.Column(db.Integer, nullable=False)
-
-    product = db.relationship("Product")
+    customer_id = db.Column(db.Integer, db.ForeignKey("customers.id"))
+    message = db.Column(db.Text, nullable=False)
+    status = db.Column(db.String(20), nullable=False, default="open")  # open -> in_progress -> closed
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
     def to_dict(self):
-        return {
-            "product_id": self.product_id,
-            "product_name": self.product.name,
-            "quantity": self.quantity,
-            "price": self.product.price,
-        }
+        return {"id": self.id, "customer_id": self.customer_id, "message": self.message,
+                "status": self.status, "created_at": self.created_at.isoformat()}
 
 
 # ---------------------------------------------------------------------------
@@ -150,6 +174,6 @@ class Preference(db.Model):
     def to_dict(self):
         return {
             "customer_id": self.customer_id,
-            "dietary_tags": [t for t in (self.dietary_tags or "").split(",") if t],
-            "allergies": [a for a in (self.allergies or "").split(",") if a],
+            "dietary_tags": split_tags(self.dietary_tags),
+            "allergies": split_tags(self.allergies),
         }

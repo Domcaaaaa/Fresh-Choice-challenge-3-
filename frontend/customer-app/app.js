@@ -20,6 +20,33 @@ function card(p) {
     </div>`;
 }
 
+function addMessage(text, sender) {
+  const div = document.createElement("div");
+  div.className = `msg ${sender}`;
+  div.textContent = text;
+  const chat = document.getElementById("chat");
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+async function sendChat(event) {
+  event.preventDefault();
+  const input = document.getElementById("chat-input");
+  const message = input.value.trim();
+  if (!message) return;
+  input.value = "";
+  addMessage(message, "customer");
+  const res = await api("/chat", {
+    method: "POST",
+    body: JSON.stringify({
+      message,
+      customer_id: DEMO_CUSTOMER_ID,
+      location_id: Number(document.getElementById("location").value),
+    }),
+  });
+  addMessage(res.reply, "bot");
+}
+
 async function refresh() {
   const loc = document.getElementById("location").value;
   const recs = await api(`/recommendations?customer=${DEMO_CUSTOMER_ID}&location=${loc}`);
@@ -31,6 +58,8 @@ async function init() {
   const select = document.getElementById("location");
   select.innerHTML = locations.map((l) => `<option value="${l.id}">${l.town}</option>`).join("");
   select.addEventListener("change", refresh);
+  document.getElementById("chat-form").addEventListener("submit", (e) =>
+    sendChat(e).catch((err) => addMessage(err.message, "bot")));
 
   const products = await api("/products");
   document.getElementById("products").innerHTML = products.map(card).join("");

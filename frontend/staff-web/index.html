@@ -8,7 +8,7 @@
 </head>
 <body>
   <header>
-    <h1>FreshChoice · Inventory</h1>
+    <h1>FreshChoice · Staff</h1>
     <label>Location
       <select id="location"></select>
     </label>
@@ -24,13 +24,18 @@
       <h2>Stock</h2>
       <table>
         <thead>
-          <tr><th>Product</th><th>On hand</th><th>Reserved</th><th>Available</th><th>Expiry</th></tr>
+          <tr><th>Product</th><th>On hand</th><th>Min. level</th><th>Expiry</th></tr>
         </thead>
         <tbody id="stock"></tbody>
       </table>
     </section>
 
-    <!-- TODO (front end): delivery registration form, order pick list -->
+    <section>
+      <h2>Open support tickets (from the chatbot)</h2>
+      <div id="tickets">Loading…</div>
+    </section>
+
+    <!-- TODO (front end): delivery / sale / waste registration forms, close tickets -->
   </main>
 
   <script src="app.js"></script>

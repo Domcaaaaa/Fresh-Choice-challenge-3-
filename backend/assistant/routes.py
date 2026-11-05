@@ -4,9 +4,9 @@ Endpoints are documented in docs/API.md.
 
 Recommendations start rule-based (no machine learning):
   1. never recommend products containing the customer's allergens
-  2. prefer products matching their dietary tags
-  3. prefer categories they bought before
-  4. only recommend products in stock at the chosen location
+  2. only products matching their dietary tags
+  3. prefer categories they bought before (loyalty purchase history)
+  4. only products in stock at the chosen location
 """
 from collections import Counter
 
@@ -14,7 +14,7 @@ from flask import Blueprint, jsonify, request
 
 from errors import error
 from extensions import db
-from models import Customer, Order, Preference, Product, Stock
+from models import Customer, Preference, Product, Purchase, Stock
 
 bp = Blueprint("assistant", __name__)
 
@@ -56,7 +56,7 @@ def product_location(product_id):
         "name": product.name,
         "aisle": product.aisle,
         "shelf": product.shelf,
-        "in_stock": bool(stock and stock.available > 0),
+        "in_stock": bool(stock and stock.on_hand > 0),
     })
 
 
@@ -74,19 +74,17 @@ def recommendations():
     diet = set(pref.to_dict()["dietary_tags"]) if pref else set()
 
     bought = Counter()
-    for order in Order.query.filter_by(customer_id=customer_id).all():
-        for line in order.lines:
-            bought[line.product.category] += line.quantity
+    for purchase in Purchase.query.filter_by(customer_id=customer_id).all():
+        bought[purchase.product.category] += purchase.quantity
 
     scored = []
     for stock in Stock.query.filter_by(location_id=location_id).all():
-        p = stock.product
-        info = p.to_dict()
-        if stock.available <= 0 or allergies & set(info["allergens"]):
+        info = stock.product.to_dict()
+        if stock.on_hand <= 0 or allergies & set(info["allergens"]):
             continue
         if diet and not diet <= set(info["dietary_tags"]):
             continue
-        score = bought[p.category]
+        score = bought[stock.product.category]
         # TODO (assistant): improve scoring, e.g. "customers who bought X also bought Y"
         scored.append((score, info))
 

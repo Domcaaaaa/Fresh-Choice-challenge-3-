@@ -8,7 +8,7 @@ from werkzeug.security import generate_password_hash
 
 from app import create_app
 from extensions import db
-from models import Customer, Location, Order, OrderLine, Preference, Product, Stock
+from models import Customer, Faq, Location, Preference, Product, Purchase, Stock
 
 app = create_app()
 
@@ -17,9 +17,12 @@ with app.app_context():
     db.create_all()
 
     locations = [
-        Location(name="FreshChoice Flagship", town="Veldhoven"),
-        Location(name="FreshChoice Buurtwinkel", town="Best"),
-        Location(name="FreshChoice Buurtwinkel", town="Geldrop"),
+        Location(name="FreshChoice Flagship", town="Veldhoven",
+                 opening_hours="Mon-Sat 08:00-21:00, Sun 12:00-18:00"),
+        Location(name="FreshChoice Buurtwinkel", town="Best",
+                 opening_hours="Mon-Sat 08:00-20:00, Sun closed"),
+        Location(name="FreshChoice Buurtwinkel", town="Geldrop",
+                 opening_hours="Mon-Sat 08:00-20:00, Sun 12:00-17:00"),
     ]
     db.session.add_all(locations)
 
@@ -46,8 +49,7 @@ with app.app_context():
             db.session.add(Stock(
                 product_id=p.id,
                 location_id=loc.id,
-                on_hand=max(0, 40 - loc_index * 15 - i * 3),  # smaller stores have less; some go low
-                reserved=0,
+                on_hand=max(0, 40 - loc_index * 15 - i * 3),  # smaller stores have less; some run out
                 min_level=5,
                 expiry_date=today + timedelta(days=days) if days else None,
             ))
@@ -61,12 +63,29 @@ with app.app_context():
 
     db.session.add(Preference(customer_id=anna.id, dietary_tags="vegetarian", allergies="nuts"))
 
-    # One example order, so the orders and assistant parts have history to work with.
-    order = Order(customer_id=anna.id, location_id=locations[0].id,
-                  pickup_time=datetime.now() + timedelta(days=1), status="collected")
-    order.lines = [OrderLine(product_id=products[0].id, quantity=1),
-                   OrderLine(product_id=products[3].id, quantity=1)]
-    db.session.add(order)
+    # Loyalty purchase history for Anna, used by the assistant.
+    for product_index, qty, days_ago in [(0, 1, 10), (3, 1, 10), (5, 2, 3), (4, 1, 3)]:
+        db.session.add(Purchase(product_id=products[product_index].id, location_id=locations[0].id,
+                                customer_id=anna.id, quantity=qty,
+                                purchased_at=datetime.now() - timedelta(days=days_ago)))
+
+    db.session.add_all([
+        Faq(keywords="refund,return,money back,receipt",
+            question="Can I return a product?",
+            answer="Yes. Bring the product and your receipt to any FreshChoice store within 14 days."),
+        Faq(keywords="loyalty,points,card,member",
+            question="How does the loyalty program work?",
+            answer="Scan your FreshChoice card at checkout to collect points and get personal offers in the app."),
+        Faq(keywords="parking,car,bike",
+            question="Is there parking?",
+            answer="All stores have free bicycle parking. The Veldhoven store also has a free car park."),
+        Faq(keywords="pay,payment,card,cash,pin",
+            question="How can I pay?",
+            answer="You can pay by debit card (PIN), contactless, or cash at the staffed checkouts."),
+        Faq(keywords="local,farm,local products,regional",
+            question="Do you sell local products?",
+            answer="Yes, look for the 'From the region' label, for example cheese from local dairy farmers."),
+    ])
 
     db.session.commit()
-    print("Database seeded: 3 locations, %d products, 2 users, 1 order." % len(products))
+    print("Database seeded: 3 locations, %d products, 2 users, purchase history and FAQ." % len(products))

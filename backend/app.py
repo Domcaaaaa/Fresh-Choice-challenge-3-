@@ -24,11 +24,11 @@ def create_app():
 
     # Each part of the system is its own Blueprint, owned by one developer.
     from inventory.routes import bp as inventory_bp
-    from orders.routes import bp as orders_bp
+    from chatbot.routes import bp as chatbot_bp
     from assistant.routes import bp as assistant_bp
 
     app.register_blueprint(inventory_bp, url_prefix="/api")
-    app.register_blueprint(orders_bp, url_prefix="/api")
+    app.register_blueprint(chatbot_bp, url_prefix="/api")
     app.register_blueprint(assistant_bp, url_prefix="/api")
 
     register_error_handlers(app)
