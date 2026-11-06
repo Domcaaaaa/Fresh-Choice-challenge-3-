@@ -4,7 +4,7 @@ This guide explains what the API already does, what still has to be built,
 and how each team member uses it to build their part.
 
 The exact request and response format of every endpoint is in
-[`../docs/API.md`](../docs/API.md). This guide explains how to *work* with them.
+[`API.md`](API.md). This guide explains how to *work* with them.
 
 ---
 
@@ -13,7 +13,7 @@ The exact request and response format of every endpoint is in
 **Done**
 - A Flask server that runs on your laptop.
 - **Every endpoint** the project needs exists and can be called.
-- A database with all tables (`models.py`) and demo data (`seed.py`):
+- A database with all tables (`backend/models.py`) and demo data (`backend/seed.py`):
   3 stores, 10 products, stock per store, 2 users, purchase history and FAQ entries.
 - Shared rules: the JSON format, the error format and the folder per person.
 
@@ -78,7 +78,7 @@ Check that it runs: http://127.0.0.1:5001/api/health should show `{"status": "ok
 
 ## 4. What the API lets you do
 
-### Inventory (`inventory/routes.py`)
+### Inventory (`backend/inventory/routes.py`)
 
 | Endpoint | What it allows | Used by |
 |---|---|---|
@@ -90,7 +90,7 @@ Check that it runs: http://127.0.0.1:5001/api/health should show `{"status": "ok
 | `POST /stock/sale` | Register a sale (stock goes down; with a loyalty card it's saved as purchase history) | Staff app / checkout |
 | `GET /stock/alerts?location=1` | Low stock and products expiring within 2 days | Staff app (dashboard) |
 
-### Customer service chatbot (`chatbot/routes.py`)
+### Customer service chatbot (`backend/chatbot/routes.py`)
 
 | Endpoint | What it allows | Used by |
 |---|---|---|
@@ -100,7 +100,7 @@ Check that it runs: http://127.0.0.1:5001/api/health should show `{"status": "ok
 | `GET /tickets?status=open` | Questions the bot handed over to staff | Staff app |
 | `PATCH /tickets/{id}` | Set a ticket to `in_progress` or `closed` | Staff app |
 
-### Shopping assistant (`assistant/routes.py`)
+### Shopping assistant (`backend/assistant/routes.py`)
 
 | Endpoint | What it allows | Used by |
 |---|---|---|
@@ -135,12 +135,12 @@ curl -X POST http://127.0.0.1:5001/api/chat \
 
 ## 6. Front-end developer: building the apps
 
-The two apps live in `../frontend/`:
+The two apps live in the `frontend/` folder:
 
 | Folder | Opens at | For |
 |---|---|---|
-| `staff-web/` | http://127.0.0.1:5001/staff/ | Staff: inventory dashboard, support tickets |
-| `customer-app/` | http://127.0.0.1:5001/app/ | Customers: assistant and chatbot (mobile) |
+| `frontend/staff-web/` | http://127.0.0.1:5001/staff/ | Staff: inventory dashboard, support tickets |
+| `frontend/customer-app/` | http://127.0.0.1:5001/app/ | Customers: assistant and chatbot (mobile) |
 
 Both `app.js` files already contain an `api()` helper. Use it for every call:
 
@@ -171,11 +171,11 @@ Tips:
 
 Each of you owns **one file** and only works in that file:
 
-| Part | File | Your tables (in `models.py`) |
+| Part | File | Your tables (in `backend/models.py`) |
 |---|---|---|
-| Inventory | `inventory/routes.py` | Location, Product, Stock, Purchase |
-| Chatbot | `chatbot/routes.py` | Customer, Faq, ChatMessage, SupportTicket |
-| Assistant | `assistant/routes.py` | Preference (you read Product, Stock, Purchase) |
+| Inventory | `backend/inventory/routes.py` | Location, Product, Stock, Purchase |
+| Chatbot | `backend/chatbot/routes.py` | Customer, Faq, ChatMessage, SupportTicket |
+| Assistant | `backend/assistant/routes.py` | Preference (you read Product, Stock, Purchase) |
 
 Every endpoint has a `# TODO` comment saying what it should do. Your job is to
 replace the example data with real data from the database.
