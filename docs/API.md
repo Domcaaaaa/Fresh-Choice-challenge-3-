@@ -86,6 +86,6 @@ When the bot can't help, it should create a support ticket and return its `ticke
 - AI upgrade of `/chat` (customer service): language model answers instead of only keyword rules
 
 ## Local urls
- - http://localhost:5000/api/products
- - http://localhost:5000/api/stock?location=1
- - http://localhost:5000/api/recommendations?customer=2&location=1
+ - http://127.0.0.1:5001/api/products
+ - http://127.0.0.1:5001/api/stock?location=1
+ - http://127.0.0.1:5001/api/recommendations?customer=2&location=1
