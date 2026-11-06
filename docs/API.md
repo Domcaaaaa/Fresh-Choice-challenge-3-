@@ -79,7 +79,13 @@ When the bot can't help, it should create a support ticket and return its `ticke
 {"dietary_tags": ["vegetarian"], "allergies": ["nuts"]}
 ```
 
+
 ## Planned (not built yet)
 - `POST /stock/waste` (inventory)
 - `POST /login` (customer service), returns the customer with `role` (`customer` or `staff`)
 - AI upgrade of `/chat` (customer service): language model answers instead of only keyword rules
+
+## Local urls
+ - http://localhost:5000/api/products
+ - http://localhost:5000/api/stock?location=1
+ - http://localhost:5000/api/recommendations?customer=2&location=1
