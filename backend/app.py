@@ -1,10 +1,10 @@
 """
 FreshChoice back end. Shared file: changes here are discussed with the group.
 
-Run:  python app.py   ->  http://localhost:5000
-  API:            http://localhost:5000/api/...
-  Staff web app:  http://localhost:5000/staff/
-  Customer app:   http://localhost:5000/app/
+Run:  python app.py   ->  http://localhost:5001
+  API:            http://localhost:5001/api/...
+  Staff web app:  http://localhost:5001/staff/
+  Customer app:   http://localhost:5001/app/
 """
 import os
 
@@ -57,4 +57,4 @@ def create_app():
 
 
 if __name__ == "__main__":
-    create_app().run(debug=True, host="127.0.0.1", port=5000)
+    create_app().run(debug=True, host="127.0.0.1", port=5001)

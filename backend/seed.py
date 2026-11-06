@@ -55,9 +55,9 @@ with app.app_context():
             ))
 
     staff = Customer(name="Staff Demo", email="staff@freshchoice.test",
-                     password_hash=generate_password_hash("staff123"), role="staff")
+                     password_hash=generate_password_hash("staff123", method="pbkdf2:sha256"), role="staff")
     anna = Customer(name="Anna de Vries", email="anna@example.test",
-                    password_hash=generate_password_hash("anna123"))
+                    password_hash=generate_password_hash("anna123", method="pbkdf2:sha256"))
     db.session.add_all([staff, anna])
     db.session.flush()
 

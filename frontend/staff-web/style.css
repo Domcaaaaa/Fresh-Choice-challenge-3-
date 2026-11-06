@@ -1,9 +1,1 @@
-body { font-family: system-ui, sans-serif; margin: 0; background: #f6f7f4; color: #1d2b1f; }
-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
-         padding: 16px 24px; background: #2f6b3a; color: white; }
-header h1 { margin: 0; font-size: 1.3rem; }
-main { padding: 24px; max-width: 1000px; margin: auto; }
-section { background: white; border-radius: 8px; padding: 16px; margin-bottom: 20px; }
-table { width: 100%; border-collapse: collapse; }
-th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e3e6df; }
-tr.low td { background: #fff1e6; }
+/* TODO: styles */

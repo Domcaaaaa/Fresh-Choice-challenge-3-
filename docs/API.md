@@ -4,6 +4,10 @@ All endpoints start with `/api`. Request and response bodies are JSON.
 Errors always look like `{"error": "message"}` with a proper status code
 (400 bad input, 404 not found, 409 conflict such as not enough stock).
 
+**Status:** every endpoint below exists as a *stub*: it already returns the
+example JSON shown here, so the front end can use it now. Each back-end
+developer replaces the examples in their own `routes.py` with real logic.
+
 **Rule:** change this file *before* changing an endpoint, and tell the group.
 
 ## Inventory (owner: inventory)
@@ -59,9 +63,7 @@ Response:
 {"reply": "Oat drink 1L (aisle 4, shelf C) — Veldhoven: in stock", "intent": "stock", "ticket_id": null}
 ```
 
-Intents the starting bot understands: `greeting`, `opening_hours`, `stock`,
-`allergens`, `faq`, and `handover` (a ticket is created when it can't help or
-the customer asks for a person).
+When the bot can't help, it should create a support ticket and return its `ticket_id`.
 
 ## Assistant (owner: shopping assistant)
 

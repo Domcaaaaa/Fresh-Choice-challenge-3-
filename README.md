@@ -4,6 +4,11 @@ Prototype IT solution for supermarket FreshChoice covering three challenges:
 **inventory management**, **customer service (AI chatbot)** and a
 **virtual shopping assistant**. All parts share one Flask back end and one database.
 
+**This is a skeleton.** Every API endpoint exists but returns example data
+(see [`docs/API.md`](docs/API.md)). Each back-end developer replaces the examples
+in their own `routes.py` with real logic; the front-end developer can build
+screens against the endpoints right away.
+
 ```
 Staff web app (inventory, support tickets)   ──┐
                                                ├──►  Flask API  ──►  SQLite database
@@ -27,10 +32,11 @@ python seed.py      # creates freshchoice.db with demo data
 python app.py       # starts the server
 ```
 
-Then open:
-- Staff web app: http://localhost:5000/staff/
-- Customer app: http://localhost:5000/app/ (in Chrome, press F12 and use the phone icon for mobile view)
-- Health check: http://localhost:5000/api/health
+Then open (use `127.0.0.1`, not `localhost`, on a Mac):
+- Health check: http://127.0.0.1:5001/api/health
+- Any endpoint, e.g. http://127.0.0.1:5001/api/products
+- Staff web app (empty starter): http://127.0.0.1:5001/staff/
+- Customer app (empty starter): http://127.0.0.1:5001/app/
 
 Demo logins (once login is built): `staff@freshchoice.test` / `staff123`, `anna@example.test` / `anna123`.
 
