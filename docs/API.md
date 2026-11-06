@@ -77,6 +77,11 @@ the customer asks for a person).
 {"dietary_tags": ["vegetarian"], "allergies": ["nuts"]}
 ```
 
+Local Host urls:
+http://localhost:5000/api/products
+http://localhost:5000/api/stock?location=1
+http://localhost:5000/api/recommendations?customer=2&location=1
+
 ## Planned (not built yet)
 - `POST /stock/waste` (inventory)
 - `POST /login` (customer service), returns the customer with `role` (`customer` or `staff`)
