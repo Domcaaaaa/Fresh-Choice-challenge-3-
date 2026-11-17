@@ -89,3 +89,52 @@ When the bot can't help, it should create a support ticket and return its `ticke
  - http://127.0.0.1:5001/api/products
  - http://127.0.0.1:5001/api/stock?location=1
  - http://127.0.0.1:5001/api/recommendations?customer=2&location=1
+
+## List inventory batches
+
+GET /api/stock/batches?location=1&product=1
+
+Returns batches for one product at one store, ordered by expiry date.
+Batches without an expiry date appear last. Empty batches are excluded.
+
+### Required query parameters
+
+- location: positive integer identifying the store.
+- product: positive integer identifying the product.
+
+### Success response — 200 OK
+
+Example:
+
+```json
+[
+  {
+    "id": 1,
+    "product_id": 1,
+    "location_id": 1,
+    "remaining_quantity": 36,
+    "expiry_date": "2026-11-19"
+  },
+  {
+    "id": 25,
+    "product_id": 1,
+    "location_id": 1,
+    "remaining_quantity": 2,
+    "expiry_date": "2026-11-25"
+  }
+]
+```
+
+Returns an empty list if the store and product exist but have no
+batches with remaining stock.
+
+### Error responses
+
+- 400 Bad Request: a required parameter is missing or is not a positive integer.
+- 404 Not Found: the store or product does not exist.
+
+Errors use this format:
+
+```json
+{"error": "message"}
+```
