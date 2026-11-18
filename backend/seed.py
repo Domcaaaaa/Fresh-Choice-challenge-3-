@@ -8,7 +8,10 @@ from werkzeug.security import generate_password_hash
 
 from app import create_app
 from extensions import db
-from models import Customer, Faq, Location, Preference, Product, Purchase, Stock
+from models import (
+    Customer, Faq, Location, Preference,
+    Product, Purchase, Stock, StockBatch
+)
 
 app = create_app()
 
@@ -42,18 +45,38 @@ with app.app_context():
     db.session.flush()  # gives products and locations their ids
 
     today = date.today()
-    perishable = {"Bakery": 2, "Dairy": 7, "Fruit": 4, "Meat": 3, "Cheese": 30}
+    perishable = {
+        "Bakery": 2,
+        "Dairy": 7,
+        "Fruit": 4,
+        "Meat": 3,
+        "Cheese": 30
+    }
+
     for loc_index, loc in enumerate(locations):
-        for i, p in enumerate(products):
-            days = perishable.get(p.category)
+        for i, product in enumerate(products):
+            quantity = max(0, 40 - loc_index * 15 - i * 3)
+
+            days = perishable.get(product.category)
+            expiry_date = (
+                today + timedelta(days=days)
+                if days is not None else None
+            )
+
             db.session.add(Stock(
-                product_id=p.id,
+                product_id=product.id,
                 location_id=loc.id,
-                on_hand=max(0, 40 - loc_index * 15 - i * 3),  # smaller stores have less; some run out
+                on_hand=quantity,
                 min_level=5,
-                expiry_date=today + timedelta(days=days) if days else None,
+                expiry_date=expiry_date
             ))
 
+            db.session.add(StockBatch(
+                product_id=product.id,
+                location_id=loc.id,
+                remaining_quantity=quantity,
+                expiry_date=expiry_date
+            ))
     staff = Customer(name="Staff Demo", email="staff@freshchoice.test",
                      password_hash=generate_password_hash("staff123", method="pbkdf2:sha256"), role="staff")
     anna = Customer(name="Anna de Vries", email="anna@example.test",
