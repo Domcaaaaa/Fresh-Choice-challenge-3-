@@ -266,32 +266,71 @@ def register_sale():
 
 @bp.get("/stock/alerts")
 def stock_alerts():
-    query = Stock.query
+    stock_query = Stock.query
+    batch_query = StockBatch.query.filter(
+        StockBatch.remaining_quantity > 0
+    )
 
     if "location" in request.args:
         location_id = request.args.get("location", type=int)
 
         if location_id is None or location_id < 1:
-            return jsonify({"error": "A valid location is required"}), 400
+            return jsonify({
+                "error": "A valid location is required"
+            }), 400
 
-        query = query.filter_by(location_id=location_id)
+        if db.session.get(Location, location_id) is None:
+            return jsonify({"error": "Location not found"}), 404
+
+        stock_query = stock_query.filter_by(
+            location_id=location_id
+        )
+        batch_query = batch_query.filter_by(
+            location_id=location_id
+        )
 
     today = date.today()
     cutoff = today + timedelta(days=2)
 
-    low_stock = query.filter(
+    low_stock = stock_query.filter(
         Stock.on_hand <= Stock.min_level
     ).order_by(Stock.location_id, Stock.product_id).all()
 
-    expiring_soon = query.filter(
-        Stock.on_hand > 0,
-        Stock.expiry_date >= today,
-        Stock.expiry_date <= cutoff
-    ).order_by(Stock.expiry_date, Stock.product_id).all()
+    expiring_soon = batch_query.filter(
+        StockBatch.expiry_date >= today,
+        StockBatch.expiry_date <= cutoff
+    ).order_by(
+        StockBatch.expiry_date,
+        StockBatch.id
+    ).all()
+
+    expired = batch_query.filter(
+        StockBatch.expiry_date < today
+    ).order_by(
+        StockBatch.expiry_date,
+        StockBatch.id
+    ).all()
+
+    def batch_to_dict(batch):
+        product = db.session.get(Product, batch.product_id)
+
+        return {
+            "batch_id": batch.id,
+            "product_id": batch.product_id,
+            "product_name": product.name,
+            "location_id": batch.location_id,
+            "remaining_quantity": batch.remaining_quantity,
+            "expiry_date": batch.expiry_date.isoformat()
+        }
 
     return jsonify({
         "low_stock": [stock.to_dict() for stock in low_stock],
-        "expiring_soon": [stock.to_dict() for stock in expiring_soon]
+        "expiring_soon": [
+            batch_to_dict(batch) for batch in expiring_soon
+        ],
+        "expired": [
+            batch_to_dict(batch) for batch in expired
+        ]
     })
 
 

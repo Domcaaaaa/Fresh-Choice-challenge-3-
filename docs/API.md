@@ -44,6 +44,26 @@ Example stock row:
 {"location_id": 1, "product_id": 3, "quantity": 2, "customer_id": 2}
 ```
 
+### Stock alerts
+
+GET /api/stock/alerts?location=1
+
+The location parameter is optional. Without it, alerts cover all stores.
+
+The response contains:
+- low_stock: stock records at or below their minimum level.
+- expiring_soon: non-empty batches expiring today through two days ahead.
+- expired: non-empty batches with an expiry date before today.
+
+Undated batches are excluded from expiry alerts.
+
+Each item in expiring_soon and expired contains:
+batch_id, product_id, product_name, location_id,
+remaining_quantity and expiry_date.
+
+An invalid location parameter returns 400.
+A location that does not exist returns 404.
+
 ## Customer service chatbot (owner: customer service)
 
 | Method | URL | Purpose |
