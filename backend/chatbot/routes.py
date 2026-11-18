@@ -1,7 +1,7 @@
 """
 CUSTOMER SERVICE CHATBOT — owner: customer service developer.
 
-These are STUBS: every endpoint exists and returns example JSON (matching
+Except for login, these are STUBS: endpoints return example JSON (matching
 docs/API.md) so the front end can already use it. Replace each example with
 real logic. Tables you own: Customer, Faq, ChatMessage, SupportTicket (models.py).
 
@@ -11,6 +11,11 @@ when it can't help. Start simple, then add AI (a language model) later.
 Keep any API keys in a .env file, never in Git.
 """
 from flask import Blueprint, jsonify, request
+from werkzeug.security import check_password_hash
+
+from extensions import db
+from errors import error
+from models import Customer, Faq, SupportTicket
 
 bp = Blueprint("chatbot", __name__)
 
@@ -22,6 +27,28 @@ def chat():
     data = request.get_json(silent=True) or {}
     return jsonify({"reply": "This is an example reply. The chatbot isn't built yet.",
                     "intent": "example", "ticket_id": None})
+
+
+@bp.post("/login")
+def login():
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        return error("Expected a JSON object", 400)
+
+    email = data.get("email")
+    password = data.get("password")
+    if not isinstance(email, str) or not email.strip():
+        return error("Email is required", 400)
+    if not isinstance(password, str) or not password:
+        return error("Password is required", 400)
+
+    # Look up the customer, then compare the password with the stored hash.
+    customer = Customer.query.filter_by(email=email.strip()).first()
+    if customer is None or not check_password_hash(customer.password_hash, password):
+        return error("Invalid email or password", 401)
+
+    # to_dict() includes the role but leaves out the password hash.
+    return jsonify(customer.to_dict())
 
 
 @bp.get("/chat/history")
@@ -37,25 +64,33 @@ def chat_history():
 
 @bp.get("/faq")
 def list_faq():
-    # TODO: return all Faq rows
-    return jsonify([{"id": 1, "keywords": ["refund", "return"],
-                     "question": "Can I return a product?",
-                     "answer": "Yes, within 14 days with your receipt."}])
+    faqs = Faq.query.all()
+    return jsonify([faq.to_dict() for faq in faqs])
 
 
 @bp.get("/tickets")
 def list_tickets():
-    # TODO: return SupportTicket rows, filtered by ?status= if given
-    return jsonify([{"id": 1, "customer_id": 2, "message": "I want to talk to an employee",
-                     "status": "open", "created_at": "2026-11-06T10:05:00"}])
+    status = request.args.get("status")
+    query = SupportTicket.query
+
+    if status:
+        query = query.filter_by(status=status)
+
+    tickets = query.all()
+    return jsonify([ticket.to_dict() for ticket in tickets])
 
 
 @bp.patch("/tickets/<int:ticket_id>")
 def update_ticket(ticket_id):
-    # TODO: read {"status": "open" | "in_progress" | "closed"}, update the ticket
     data = request.get_json(silent=True) or {}
-    return jsonify({"id": ticket_id, "customer_id": 2, "message": "I want to talk to an employee",
-                    "status": data.get("status", "closed"), "created_at": "2026-11-06T10:05:00"})
-
-
-# TODO: POST /login — check email + password (use check_password_hash), return customer with role
+    if not isinstance(data, dict):
+        return error("Expected a JSON object", 400)
+    status = data.get("status")
+    if status not in ("open", "in_progress", "closed"):
+        return error("Invalid status", 400)
+    ticket = db.session.get(SupportTicket, ticket_id)
+    if ticket is None:
+        return error("Ticket not found", 404)
+    ticket.status = status
+    db.session.commit()
+    return jsonify(ticket.to_dict())
