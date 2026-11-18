@@ -64,6 +64,43 @@ remaining_quantity and expiry_date.
 An invalid location parameter returns 400.
 A location that does not exist returns 404.
 
+### Register waste
+
+POST /api/stock/waste
+
+Removes stock from a selected batch and records the waste reason.
+Updates the batch quantity and stock total together.
+
+Request body:
+
+```json
+{
+  "batch_id": 1,
+  "quantity": 1,
+  "reason": "Damaged packaging"
+}
+```
+
+Required fields:
+- batch_id: positive integer identifying the batch.
+- quantity: positive integer.
+- reason: text containing 1 to 300 characters after trimming spaces.
+
+Success: 201 Created, returning the updated stock row.
+
+Errors:
+- 400: body is not a JSON object, an integer field is missing or invalid,
+  or the reason is missing, blank or too long.
+- 404: batch or associated stock record does not exist.
+- 409: quantity exceeds the batch quantity, or the stock total
+  does not match the sum of its batches.
+
+Error format:
+
+```json
+{"error": "message"}
+```
+
 ## Customer service chatbot (owner: customer service)
 
 | Method | URL | Purpose |
@@ -101,7 +138,6 @@ When the bot can't help, it should create a support ticket and return its `ticke
 
 
 ## Planned (not built yet)
-- `POST /stock/waste` (inventory)
 - `POST /login` (customer service), returns the customer with `role` (`customer` or `staff`)
 - AI upgrade of `/chat` (customer service): language model answers instead of only keyword rules
 
