@@ -4,9 +4,8 @@ All endpoints start with `/api`. Request and response bodies are JSON.
 Errors always look like `{"error": "message"}` with a proper status code
 (400 bad input, 404 not found, 409 conflict such as not enough stock).
 
-**Status:** every endpoint below exists as a *stub*: it already returns the
-example JSON shown here, so the front end can use it now. Each back-end
-developer replaces the examples in their own `routes.py` with real logic.
+Some endpoints still return example data. Login, FAQ retrieval, ticket listing
+and ticket updates use the database.
 
 **Rule:** change this file *before* changing an endpoint, and tell the group.
 
@@ -48,12 +47,84 @@ Example stock row:
 
 | Method | URL | Purpose |
 |---|---|---|
+| POST | `/login` | Verify credentials and return the account's role |
 | POST | `/chat` | Send a message, get the bot's reply |
 | GET | `/chat/history?customer=2` | A customer's conversation |
 | GET | `/faq` | All FAQ entries the bot uses |
 | GET | `/tickets?status=open` | Staff: questions the bot handed over |
 | PATCH | `/tickets/{id}` | Staff: set status `open`, `in_progress` or `closed` |
 
+### Check login details
+
+`POST /api/login` accepts a JSON object with two required strings, `email` and
+`password`. Send JSON request bodies with the header `Content-Type: application/json`.
+
+Example request using the seeded demo customer
+
+```json
+{"email": "anna@example.test", "password": "anna123"}
+```
+
+On success, the route returns `200 OK` with the account details. The role is
+either `customer` or `staff`.
+
+```json
+{"id": 2, "name": "Anna de Vries", "email": "anna@example.test", "role": "customer"}
+```
+
+Missing or invalid fields return `400 Bad Request`. An unknown email or an
+incorrect password returns `401 Unauthorized` with `{"error": "Invalid email or password"}`.
+Login only checks credentials. The prototype has no login session or staff access check on ticket routes.
+
+### List FAQs
+
+`GET /api/faq` takes no parameters and returns `200 OK` with all saved FAQs.
+Here is an example for a database containing one FAQ. An empty table returns `[]`.
+
+```json
+[
+  {"id": 1, "keywords": ["refund", "return", "money back", "receipt"],
+   "question": "Can I return a product?",
+   "answer": "Yes. Bring the product and your receipt to any FreshChoice store within 14 days."}
+]
+```
+
+### List support tickets
+
+`GET /api/tickets` returns all saved tickets. Add the optional `status` filter
+to get an exact match, for example `GET /api/tickets?status=open`.
+The response is `200 OK` with a list, or `[]` if nothing matches.
+
+```json
+[
+  {"id": 1, "customer_id": null, "message": "I need help with a refund",
+   "status": "open", "created_at": "2026-11-11T16:45:00"}
+]
+```
+
+### Update a support ticket
+
+`PATCH /api/tickets/{id}` takes the ticket's numeric ID in the URL and the
+new status in the JSON body. Allowed values are `open`, `in_progress` and `closed`.
+For example, send this body to `PATCH /api/tickets/1` to close ticket 1.
+
+```json
+{"status": "closed"}
+```
+
+On success, the route saves the change and returns the updated ticket with `200 OK`.
+
+```json
+{"id": 1, "customer_id": null, "message": "I need help with a refund",
+ "status": "closed", "created_at": "2026-11-11T16:45:00"}
+```
+
+A missing or unsupported status returns `400 Bad Request` with `{"error": "Invalid status"}`.
+A valid update for an unknown ticket ID returns `404 Not Found` with `{"error": "Ticket not found"}`.
+
+### Planned chat behaviour
+
+Chat and chat history currently return example data. The intended
 `POST /chat` body (`customer_id` and `location_id` optional):
 ```json
 {"message": "Is oat drink in stock?", "customer_id": 2, "location_id": 1}
@@ -82,7 +153,6 @@ When the bot can't help, it should create a support ticket and return its `ticke
 
 ## Planned (not built yet)
 - `POST /stock/waste` (inventory)
-- `POST /login` (customer service), returns the customer with `role` (`customer` or `staff`)
 - AI upgrade of `/chat` (customer service): language model answers instead of only keyword rules
 
 ## Local urls
