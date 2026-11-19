@@ -1,9 +1,8 @@
 """
 CUSTOMER SERVICE CHATBOT — owner: customer service developer.
 
-Except for login, these are STUBS: endpoints return example JSON (matching
-docs/API.md) so the front end can already use it. Replace each example with
-real logic. Tables you own: Customer, Faq, ChatMessage, SupportTicket (models.py).
+Login, FAQ and ticket routes use the database. Chat and chat history still
+return example data. Tables you own: Customer, Faq, ChatMessage, SupportTicket (models.py).
 
 Idea for the bot: work out what the customer asks (opening hours, stock,
 allergens, FAQ), answer from the shared database, and create a SupportTicket
@@ -43,7 +42,8 @@ def login():
         return error("Password is required", 400)
 
     # Look up the customer, then compare the password with the stored hash.
-    customer = Customer.query.filter_by(email=email.strip()).first()
+    normalized_email = email.strip().lower()
+    customer = Customer.query.filter(db.func.lower(Customer.email) == normalized_email).first()
     if customer is None or not check_password_hash(customer.password_hash, password):
         return error("Invalid email or password", 401)
 
@@ -76,7 +76,7 @@ def list_tickets():
     if status:
         query = query.filter_by(status=status)
 
-    tickets = query.all()
+    tickets = query.order_by(SupportTicket.created_at.desc(), SupportTicket.id.desc()).all()
     return jsonify([ticket.to_dict() for ticket in tickets])
 
 

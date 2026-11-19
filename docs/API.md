@@ -114,7 +114,7 @@ Error format:
 ### Check login details
 
 `POST /api/login` accepts a JSON object with two required strings, `email` and
-`password`. Send JSON request bodies with the header `Content-Type: application/json`.
+`password`. Email matching ignores case. Send JSON request bodies with the header `Content-Type: application/json`.
 
 Example request using the seeded demo customer
 
@@ -148,7 +148,9 @@ Here is an example for a database containing one FAQ. An empty table returns `[]
 
 ### List support tickets
 
-`GET /api/tickets` returns all saved tickets. Add the optional `status` filter
+`GET /api/tickets` returns all saved tickets, newest first. If two tickets have
+the same creation timestamp, the ticket with the higher ID appears first.
+Add the optional `status` filter
 to get an exact match, for example `GET /api/tickets?status=open`.
 The response is `200 OK` with a list, or `[]` if nothing matches.
 
@@ -178,6 +180,20 @@ On success, the route saves the change and returns the updated ticket with `200 
 
 A missing or unsupported status returns `400 Bad Request` with `{"error": "Invalid status"}`.
 A valid update for an unknown ticket ID returns `404 Not Found` with `{"error": "Ticket not found"}`.
+
+### Planned chat behaviour
+
+Chat and chat history currently return example data. The intended
+`POST /chat` body (`customer_id` and `location_id` optional):
+```json
+{"message": "Is oat drink in stock?", "customer_id": 2, "location_id": 1}
+```
+Response:
+```json
+{"reply": "Oat drink 1L (aisle 4, shelf C) — Veldhoven: in stock", "intent": "stock", "ticket_id": null}
+```
+
+When the bot can't help, it should create a support ticket and return its `ticket_id`.
 
 ## Assistant (owner: shopping assistant)
 
