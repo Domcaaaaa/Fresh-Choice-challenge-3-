@@ -53,6 +53,69 @@ class Product(db.Model):
         }
 
 
+class StockBatch(db.Model):
+    __tablename__ = "stock_batches"
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    product_id = db.Column(
+        db.Integer,
+        db.ForeignKey("products.id"),
+        nullable=False
+    )
+    location_id = db.Column(
+        db.Integer,
+        db.ForeignKey("locations.id"),
+        nullable=False
+    )
+
+    remaining_quantity = db.Column(
+        db.Integer,
+        nullable=False
+    )
+    expiry_date = db.Column(db.Date)
+    received_at = db.Column(
+        db.DateTime,
+        nullable=False,
+        default=datetime.utcnow
+    )
+
+    __table_args__ = (
+        db.CheckConstraint(
+            "remaining_quantity >= 0",
+            name="ck_stock_batch_quantity_nonnegative"
+        ),
+    )
+
+
+class WasteRecord(db.Model):
+    __tablename__ = "waste_records"
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    batch_id = db.Column(
+        db.Integer,
+        db.ForeignKey("stock_batches.id"),
+        nullable=False
+    )
+
+    quantity = db.Column(db.Integer, nullable=False)
+    reason = db.Column(db.String(300), nullable=False)
+
+    recorded_at = db.Column(
+        db.DateTime,
+        nullable=False,
+        default=datetime.utcnow
+    )
+
+    __table_args__ = (
+        db.CheckConstraint(
+            "quantity > 0",
+            name="ck_waste_quantity_positive"
+        ),
+    )
+    
+
 class Stock(db.Model):
     __tablename__ = "stock"
     id = db.Column(db.Integer, primary_key=True)

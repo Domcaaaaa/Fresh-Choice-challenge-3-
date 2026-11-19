@@ -43,6 +43,63 @@ Example stock row:
 {"location_id": 1, "product_id": 3, "quantity": 2, "customer_id": 2}
 ```
 
+### Stock alerts
+
+GET /api/stock/alerts?location=1
+
+The location parameter is optional. Without it, alerts cover all stores.
+
+The response contains:
+- low_stock: stock records at or below their minimum level.
+- expiring_soon: non-empty batches expiring today through two days ahead.
+- expired: non-empty batches with an expiry date before today.
+
+Undated batches are excluded from expiry alerts.
+
+Each item in expiring_soon and expired contains:
+batch_id, product_id, product_name, location_id,
+remaining_quantity and expiry_date.
+
+An invalid location parameter returns 400.
+A location that does not exist returns 404.
+
+### Register waste
+
+POST /api/stock/waste
+
+Removes stock from a selected batch and records the waste reason.
+Updates the batch quantity and stock total together.
+
+Request body:
+
+```json
+{
+  "batch_id": 1,
+  "quantity": 1,
+  "reason": "Damaged packaging"
+}
+```
+
+Required fields:
+- batch_id: positive integer identifying the batch.
+- quantity: positive integer.
+- reason: text containing 1 to 300 characters after trimming spaces.
+
+Success: 201 Created, returning the updated stock row.
+
+Errors:
+- 400: body is not a JSON object, an integer field is missing or invalid,
+  or the reason is missing, blank or too long.
+- 404: batch or associated stock record does not exist.
+- 409: quantity exceeds the batch quantity, or the stock total
+  does not match the sum of its batches.
+
+Error format:
+
+```json
+{"error": "message"}
+```
+
 ## Customer service chatbot (owner: customer service)
 
 | Method | URL | Purpose |
@@ -138,10 +195,58 @@ A valid update for an unknown ticket ID returns `404 Not Found` with `{"error": 
 
 
 ## Planned (not built yet)
-- `POST /stock/waste` (inventory)
 - AI upgrade of `/chat` (customer service): language model answers instead of only keyword rules
 
 ## Local urls
  - http://127.0.0.1:5001/api/products
  - http://127.0.0.1:5001/api/stock?location=1
  - http://127.0.0.1:5001/api/recommendations?customer=2&location=1
+
+## List inventory batches
+
+GET /api/stock/batches?location=1&product=1
+
+Returns batches for one product at one store, ordered by expiry date.
+Batches without an expiry date appear last. Empty batches are excluded.
+
+### Required query parameters
+
+- location: positive integer identifying the store.
+- product: positive integer identifying the product.
+
+### Success response — 200 OK
+
+Example:
+
+```json
+[
+  {
+    "id": 1,
+    "product_id": 1,
+    "location_id": 1,
+    "remaining_quantity": 36,
+    "expiry_date": "2026-11-19"
+  },
+  {
+    "id": 25,
+    "product_id": 1,
+    "location_id": 1,
+    "remaining_quantity": 2,
+    "expiry_date": "2026-11-25"
+  }
+]
+```
+
+Returns an empty list if the store and product exist but have no
+batches with remaining stock.
+
+### Error responses
+
+- 400 Bad Request: a required parameter is missing or is not a positive integer.
+- 404 Not Found: the store or product does not exist.
+
+Errors use this format:
+
+```json
+{"error": "message"}
+```
