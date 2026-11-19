@@ -1,8 +1,0 @@
-{
-  "name": "FreshChoice",
-  "short_name": "FreshChoice",
-  "start_url": "/app/",
-  "display": "standalone",
-  "background_color": "#f6f7f4",
-  "theme_color": "#2f6b3a"
-}

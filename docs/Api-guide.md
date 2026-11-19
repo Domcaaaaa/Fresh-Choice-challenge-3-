@@ -22,7 +22,7 @@ The exact request and response format of every endpoint is in
   the same **example data**. `/api/products`, for example, always returns one
   example product, and `/api/chat` always returns "This is an example reply".
 - Each back-end developer replaces the example data with real logic.
-- The front-end pages (`/staff/` and `/app/`) are empty starters.
+- The web app (`/staff/`) is an empty starter.
 
 Because the stubs already return data in the final format, **everyone can start
 at the same time**. The front end builds screens on the example data, and as each
@@ -82,32 +82,32 @@ Check that it runs: http://127.0.0.1:5001/api/health should show `{"status": "ok
 
 | Endpoint | What it allows | Used by |
 |---|---|---|
-| `GET /locations` | List the 3 stores, with opening hours | Both apps, chatbot |
-| `GET /products` | List all products (filter: `?category=Fruit`) | Both apps |
-| `GET /products/{id}` | Details of one product | Both apps |
-| `GET /stock?location=1` | Stock levels for one store | Staff app |
-| `POST /stock/delivery` | Register a delivery (stock goes up) | Staff app |
-| `POST /stock/sale` | Register a sale (stock goes down; with a loyalty card it's saved as purchase history) | Staff app / checkout |
-| `GET /stock/alerts?location=1` | Low stock and products expiring within 2 days | Staff app (dashboard) |
+| `GET /locations` | List the 3 stores, with opening hours | Web app (both parts), chatbot |
+| `GET /products` | List all products (filter: `?category=Fruit`) | Web app (both parts) |
+| `GET /products/{id}` | Details of one product | Web app (both parts) |
+| `GET /stock?location=1` | Stock levels for one store | Web app (staff) |
+| `POST /stock/delivery` | Register a delivery (stock goes up) | Web app (staff) |
+| `POST /stock/sale` | Register a sale (stock goes down; with a loyalty card it's saved as purchase history) | Web app (staff) / checkout |
+| `GET /stock/alerts?location=1` | Low stock and products expiring within 2 days | Web app (staff) (dashboard) |
 
 ### Customer service chatbot (`backend/chatbot/routes.py`)
 
 | Endpoint | What it allows | Used by |
 |---|---|---|
-| `POST /chat` | Send a customer's message, get the bot's reply | Customer app |
-| `GET /chat/history?customer=2` | Show a customer's earlier conversation | Customer app |
-| `GET /faq` | List the questions and answers the bot knows | Customer app, staff app |
-| `GET /tickets?status=open` | Questions the bot handed over to staff | Staff app |
-| `PATCH /tickets/{id}` | Set a ticket to `in_progress` or `closed` | Staff app |
+| `POST /chat` | Send a customer's message, get the bot's reply | Web app (customer) |
+| `GET /chat/history?customer=2` | Show a customer's earlier conversation | Web app (customer) |
+| `GET /faq` | List the questions and answers the bot knows | Web app (both parts) |
+| `GET /tickets?status=open` | Questions the bot handed over to staff | Web app (staff) |
+| `PATCH /tickets/{id}` | Set a ticket to `in_progress` or `closed` | Web app (staff) |
 
 ### Shopping assistant (`backend/assistant/routes.py`)
 
 | Endpoint | What it allows | Used by |
 |---|---|---|
-| `GET /recommendations?customer=2&location=1` | Personal product suggestions | Customer app |
-| `GET /products/{id}/location?location=1` | Where a product is (aisle, shelf) and whether it's in stock | Customer app |
-| `GET /customers/{id}/preferences` | A customer's diet and allergies | Customer app |
-| `PUT /customers/{id}/preferences` | Save diet and allergies | Customer app |
+| `GET /recommendations?customer=2&location=1` | Personal product suggestions | Web app (customer) |
+| `GET /products/{id}/location?location=1` | Where a product is (aisle, shelf) and whether it's in stock | Web app (customer) |
+| `GET /customers/{id}/preferences` | A customer's diet and allergies | Web app (customer) |
+| `PUT /customers/{id}/preferences` | Save diet and allergies | Web app (customer) |
 
 The request bodies and example responses for all of these are in `docs/API.md`.
 
@@ -133,16 +133,21 @@ curl -X POST http://127.0.0.1:5001/api/chat \
 
 ---
 
-## 6. Front-end developer: building the apps
+## 6. Front-end developer: building the web app
 
-The two apps live in the `frontend/` folder:
+Everything is **one web app** in `frontend/staff-web/`, opened at
+http://127.0.0.1:5001/staff/. It has two parts, each with its **own login page**:
 
-| Folder | Opens at | For |
+| Part | Login | Screens |
 |---|---|---|
-| `frontend/staff-web/` | http://127.0.0.1:5001/staff/ | Staff: inventory dashboard, support tickets |
-| `frontend/customer-app/` | http://127.0.0.1:5001/app/ | Customers: assistant and chatbot (mobile) |
+| Customer | Customer login page (customer accounts only) | Assistant and chatbot |
+| Staff | Staff login page (staff accounts only) | Inventory dashboard, support tickets |
 
-Both `app.js` files already contain an `api()` helper. Use it for every call:
+Both login pages use `POST /api/login`. It returns the account's `role`
+(`customer` or `staff`); each login page only lets in its own role and refuses the
+other one. Use the logged-in customer's `id` as `customer_id` in the other calls.
+
+`app.js` already contains an `api()` helper. Use it for every call:
 
 ```js
 // GET: show all products
@@ -162,7 +167,7 @@ Tips:
 - You'll see example data until the back end is finished. That's expected:
   build the screens now, and real data appears automatically later.
 - Use customer `2` (Anna) for testing until login exists.
-- To see the customer app at phone size, open Chrome DevTools (F12) and click the phone icon.
+- Customers may use a phone: check the customer part at phone size with Chrome DevTools (F12, then the phone icon).
 - If something doesn't load, check the browser console (right-click, then Inspect, then the Console tab).
 
 ---
@@ -260,7 +265,7 @@ Merge into `main` only code that runs. Run `git pull` before every push.
 | Problem | Fix |
 |---|---|
 | Blank page in the browser | Use `http://127.0.0.1:5001`, not port 5000 |
-| `/staff/` or `/app/` is blank | Expected: the front end isn't built yet |
+| `/staff/` is blank | Expected: the front end isn't built yet |
 | `ModuleNotFoundError: flask` | Activate the virtual environment: `source .venv/bin/activate` |
 | `no such table` or old data | Run `python seed.py` |
 | Error 500 | Look at the Terminal running `app.py` for the Python error |

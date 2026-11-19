@@ -10,9 +10,9 @@ in their own `routes.py` with real logic; the front-end developer can build
 screens against the endpoints right away.
 
 ```
-Staff web app (inventory, support tickets)   ──┐
-                                               ├──►  Flask API  ──►  SQLite database
-Customer app (PWA: assistant + chatbot)      ──┘
+Web app
+  customer login ─► customer part (assistant + chatbot)     ──┐
+  staff login    ─► staff part (inventory, support tickets) ──┴──►  Flask API  ──►  SQLite database
 ```
 
 How the parts connect:
@@ -35,10 +35,11 @@ python app.py       # starts the server
 Then open (use `127.0.0.1`, not `localhost`, on a Mac):
 - Health check: http://127.0.0.1:5001/api/health
 - Any endpoint, e.g. http://127.0.0.1:5001/api/products
-- Staff web app (empty starter): http://127.0.0.1:5001/staff/
-- Customer app (empty starter): http://127.0.0.1:5001/app/
+- Web app (empty starter): http://127.0.0.1:5001/staff/
 
-Demo logins (once login is built): `staff@freshchoice.test` / `staff123`, `anna@example.test` / `anna123`.
+Everything (customer and staff) is one web app. Customers and staff each get
+their **own login page**. Demo logins: customer `anna@example.test` / `anna123`,
+staff `staff@freshchoice.test` / `staff123`.
 
 ## Structure and ownership
 
@@ -47,7 +48,7 @@ Demo logins (once login is built): `staff@freshchoice.test` / `staff123`, `anna@
 | `backend/inventory/` | Inventory developer |
 | `backend/chatbot/` | Customer service developer |
 | `backend/assistant/` | Shopping assistant developer |
-| `frontend/staff-web/`, `frontend/customer-app/` | Front-end developer |
+| `frontend/staff-web/` (the web app) | Front-end developer |
 | `backend/app.py`, `models.py`, `seed.py`, `docs/API.md` | Shared: discuss changes first |
 
 ## Team rules
@@ -76,4 +77,4 @@ Demo logins (once login is built): `staff@freshchoice.test` / `staff123`, `anna@
 
 This is a prototype that runs locally. A real rollout would host the back end,
 switch to PostgreSQL (only `SQLALCHEMY_DATABASE_URI` in `config.py` changes),
-add proper authentication, and publish the customer app.
+add proper authentication, and host the web app.
