@@ -131,10 +131,7 @@ either `customer` or `staff`.
 
 Missing or invalid fields return `400 Bad Request`. An unknown email or an
 incorrect password returns `401 Unauthorized` with `{"error": "Invalid email or password"}`.
-Successful login sets a signed session cookie. Send that cookie with subsequent
-requests. Both ticket routes require staff access (401 if signed out, 403 for a
-customer). Set `FRESHCHOICE_SECRET_KEY` to keep sessions valid across server
-restarts and workers. Local development uses a temporary random key by default.
+Login only checks credentials. The prototype has no login session or staff access check on ticket routes.
 
 ### List FAQs
 
@@ -184,23 +181,9 @@ On success, the route saves the change and returns the updated ticket with `200 
 A missing or unsupported status returns `400 Bad Request` with `{"error": "Invalid status"}`.
 A valid update for an unknown ticket ID returns `404 Not Found` with `{"error": "Ticket not found"}`.
 
-### Chat and staff handover
+### Planned chat behaviour
 
-Send a JSON object with a non-empty `message` (up to 2,000 characters, 32 KiB
-maximum request body). An explicit request for staff or a question with no FAQ
-match creates an open ticket. A recognised FAQ returns the saved answer with
-`intent: "faq"` and `ticket_id: null`. A handover returns `intent: "handover"`
-and the new ticket ID. Both messages are saved together. Chat history still
-returns example data.
-
-Tickets and messages use the signed-in customer's ID. Guests can omit
-`customer_id` for anonymous chat. Supplying an ID requires a matching login.
-The development server allows five new tickets per minute per signed-in
-account or guest IP address. Further handovers return 429 during that window.
-
-### Planned stock reply
-
-The planned stock lookup uses this
+Chat and chat history currently return example data. The intended
 `POST /chat` body (`customer_id` and `location_id` optional):
 ```json
 {"message": "Is oat drink in stock?", "customer_id": 2, "location_id": 1}
