@@ -1,5 +1,9 @@
 
 import { useEffect, useState } from 'react'
+import Delivery from './Delivery'
+import Sales from './Sales'
+import Batches from './Batches'
+import Waste from './Waste'
 
 async function getData(path) {
   const response = await fetch(`/api${path}`)
@@ -23,6 +27,7 @@ function Inventory({ onLogout }) {
   })
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
+  const [refresh, setRefresh] = useState(0)
 
   useEffect(() => {
     getData('/locations')
@@ -65,7 +70,7 @@ function Inventory({ onLogout }) {
     return () => {
       active = false
     }
-  }, [location])
+  }, [location, refresh])
 
   const totalUnits = stock.reduce(
     (total, product) => total + product.on_hand,
@@ -145,7 +150,32 @@ function Inventory({ onLogout }) {
                 </div>
               ))}
             </div>
+<Delivery
+  key={`delivery-${location}`}
+  location={location}
+  products={stock}
+  onDelivery={() => setRefresh(previous => previous + 1)}
+/>
 
+<Sales
+  key={`sales-${location}`}
+  location={location}
+  products={stock}
+  onSale={() => setRefresh(previous => previous + 1)}
+/>
+<Batches
+  key={`batches-${location}`}
+  location={location}
+  products={stock}
+  refresh={refresh}
+/>
+<Waste
+  key={`waste-${location}`}
+  location={location}
+  products={stock}
+  refresh={refresh}
+  onWaste={() => setRefresh(previous => previous + 1)}
+/>
             <section className="bg-white rounded-xl shadow mt-8 p-6">
               <h3 className="text-xl font-bold text-green-900 mb-4">
                 Current Stock
