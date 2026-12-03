@@ -1,38 +1,82 @@
-//https://tailwindcss.com/docs/styling-with-utility-classes
+
+import { useState } from 'react'
+import Login from './Login'
+import Inventory from './Inventory'
+
 function App() {
+  const [page, setPage] = useState('home')
+
+  if (page === 'customer-login') {
+    return (
+      <Login
+        role="customer"
+        onBack={() => setPage('home')}
+      />
+    )
+  }
+
+  if (page === 'staff-login') {
+  return (
+    <Login
+      role="staff"
+      onBack={() => setPage('home')}
+      onLogin={() => setPage('inventory')}
+    />
+  )
+}
+
+if (page === 'inventory') {
+  return (
+    <Inventory
+      onLogout={() => setPage('home')}
+    />
+  )
+}
+
   return (
     <div className="min-h-screen bg-green-50">
- {/*header*/}
+      {/* Header */}
       <header className="bg-green-800 text-white p-5 w-full">
         <nav className="flex flex-row justify-between items-center w-full">
-
           <h1 className="text-2xl font-bold">
             FreshChoice
           </h1>
-{/*add links later*/}
-          <div className="flex flex-row gap-10">
+
+          <div className="flex flex-row items-center gap-6">
             <a href="#">Groceries</a>
             <a href="#">Meal Planner</a>
             <a href="#">Help</a>
-          </div>
 
+            <button
+              type="button"
+              onClick={() => setPage('customer-login')}
+              className="bg-white text-green-800 px-5 py-2 rounded-lg hover:bg-green-100"
+            >
+              Customer Login
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setPage('staff-login')}
+              className="bg-white text-green-800 px-5 py-2 rounded-lg hover:bg-green-100"
+            >
+              Staff Login
+            </button>
+          </div>
         </nav>
       </header>
 
-  
       <main className="p-10">
-
         <h2 className="text-4xl font-bold text-green-900">
           Supermarket FreshChoice
         </h2>
 
         <p className="text-green-800 mt-4 text-lg">
-          PLACEHOLDER SLOGAN
+          Fresh choices, smarter shopping.
         </p>
 
-main buttons
+        {/* Main buttons */}
         <div className="flex gap-5 mt-8">
-
           <button className="bg-green-700 text-white px-10 py-5 rounded-xl hover:bg-green-900">
             SHOP
           </button>
@@ -40,20 +84,16 @@ main buttons
           <button className="bg-white text-green-800 px-10 py-5 rounded-xl border border-green-700 hover:bg-green-100">
             MEAL PLANNER
           </button>
-
         </div>
-
       </main>
 
-      {/*main bits also add links here*/}
+      {/* Main sections */}
       <section className="px-10 py-5">
-
         <h2 className="text-2xl font-bold text-green-900 mb-5">
           How can we help you?
         </h2>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-
           <div className="bg-white p-6 rounded-xl shadow">
             <h3 className="font-bold text-xl text-green-800">
               Collect
@@ -80,20 +120,16 @@ main buttons
               Get help finding products and information
             </p>
           </div>
-
         </div>
-
       </section>
 
-    
+      {/* Staff section */}
       <section className="px-10 py-8">
-
         <h2 className="text-2xl font-bold text-green-900 mb-5">
           Staff
         </h2>
 
         <div className="bg-white p-6 rounded-xl shadow">
-
           <h3 className="font-bold text-xl text-green-800">
             Staff Inventory
           </h3>
@@ -101,18 +137,15 @@ main buttons
           <p className="mt-2">
             Manage Stock
           </p>
-
         </div>
-
       </section>
 
-      {/*footer*/}
+      {/* Footer */}
       <footer className="bg-green-800 text-white p-5 text-center mt-10">
         <p></p>
       </footer>
-
     </div>
-  );
+  )
 }
 
-export default App;
+export default App
