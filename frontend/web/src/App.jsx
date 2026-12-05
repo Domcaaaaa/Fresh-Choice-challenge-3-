@@ -2,18 +2,37 @@
 import { useState } from 'react'
 import Login from './Login'
 import Inventory from './Inventory'
+import CustomerDashboard from './CustomerDashboard'
 
 function App() {
   const [page, setPage] = useState('home')
+  const [customer, setCustomer] = useState(null)
 
   if (page === 'customer-login') {
     return (
       <Login
         role="customer"
         onBack={() => setPage('home')}
-      />
-    )
-  }
+       onLogin={data => {
+        setCustomer(data)
+        setPage('customer-dashboard')
+      }}
+    />
+  )
+}
+ if (page === 'customer-dashboard' && customer) {
+  return (
+    <CustomerDashboard
+      customer={customer}
+      onNavigate={nextPage => setPage(nextPage)}
+      onLogout={() => {
+        setCustomer(null)
+        setPage('home')
+      }}
+    />
+  )
+}   
+  
 
   if (page === 'staff-login') {
   return (
