@@ -3,6 +3,7 @@ import { useState } from 'react'
 import Login from './Login'
 import Inventory from './Inventory'
 import CustomerDashboard from './CustomerDashboard'
+import Shop from './Shop'
 
 function App() {
   const [page, setPage] = useState('home')
@@ -17,6 +18,13 @@ function App() {
         setCustomer(data)
         setPage('customer-dashboard')
       }}
+    />
+  )
+}
+if (page === 'shop' && customer) {
+  return (
+    <Shop
+      onBack={() => setPage('customer-dashboard')}
     />
   )
 }
