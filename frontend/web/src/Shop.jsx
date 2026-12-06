@@ -12,7 +12,7 @@ async function getData(path) {
   return data
 }
 
-function Shop({ onBack }) {
+function Shop({ onBack, backLabel = 'Back to Dashboard' }) {
   const [locations, setLocations] = useState([])
   const [location, setLocation] = useState('')
   const [products, setProducts] = useState([])
@@ -127,7 +127,7 @@ function Shop({ onBack }) {
           onClick={onBack}
           className="bg-white text-green-800 px-5 py-2 rounded-lg hover:bg-green-100"
         >
-          Back to Dashboard
+          {backLabel}
         </button>
       </header>
 
