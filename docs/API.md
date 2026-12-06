@@ -204,10 +204,42 @@ When the bot can't help, it should create a support ticket and return its `ticke
 | GET | `/customers/{id}/preferences` | Dietary tags and allergies |
 | PUT | `/customers/{id}/preferences` | Save them |
 
+
+
 `PUT /customers/{id}/preferences` body:
 ```json
 {"dietary_tags": ["vegetarian"], "allergies": ["nuts"]}
 ```
+Meal plan
+GET /api/meal-plan?customer=2&location=1&days=3 generates based on the customer's preferences, purchase history and available stock at the selected store.
+
+Parameters:
+customer: required customer ID.
+location: required store ID.
+days: number of days (optional, default: 3, minimum: 1, maximum: 7).
+The meal plan contains breakfast, lunch and dinner for each day.
+
+Rules:
+Only products in stock at the selected store are showed.
+Products containing any of the customer allergens are automatically removed.
+Products should match the customer dietary preferences.
+Previously purchased product categories receive priority.
+
+Example response:
+{
+  "customer_id": 2,
+  "location_id": 1,
+  "days": 1,
+  "meals": [
+    {
+      "day": 1,
+      "meal": "Breakfast",
+      "products": [
+        {"id": 5, "name": "Banana", "category": "Fruit"}
+      ]
+    }
+  ]
+}
 
 
 ## Planned (not built yet)
