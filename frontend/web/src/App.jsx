@@ -4,6 +4,7 @@ import Login from './Login'
 import Inventory from './Inventory'
 import CustomerDashboard from './CustomerDashboard'
 import Shop from './Shop'
+import CustomerHelp from './CustomerHelp'
 
 function App() {
   const [page, setPage] = useState('home')
@@ -24,6 +25,15 @@ function App() {
 if (page === 'shop') {
   return (
     <Shop
+      onBack={() => setPage(customer ? 'customer-dashboard' : 'home')}
+      backLabel={customer ? 'Back to Dashboard' : 'Back to Homepage'}
+    />
+  )
+}
+if (page === 'chatbot') {
+  return (
+    <CustomerHelp
+    customer={customer}
       onBack={() => setPage(customer ? 'customer-dashboard' : 'home')}
       backLabel={customer ? 'Back to Dashboard' : 'Back to Homepage'}
     />
@@ -79,7 +89,13 @@ if (page === 'inventory') {
   Groceries
 </button>
             <a href="#">Meal Planner</a>
-            <a href="#">Help</a>
+            <button
+  type="button"
+  onClick={() => setPage('chatbot')}
+  className="hover:underline"
+>
+  Help
+</button>
 
             <button
               type="button"
