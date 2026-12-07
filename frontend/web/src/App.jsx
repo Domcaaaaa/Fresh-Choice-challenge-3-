@@ -2,18 +2,56 @@
 import { useState } from 'react'
 import Login from './Login'
 import Inventory from './Inventory'
+import CustomerDashboard from './CustomerDashboard'
+import Shop from './Shop'
+import CustomerHelp from './CustomerHelp'
 
 function App() {
   const [page, setPage] = useState('home')
+  const [customer, setCustomer] = useState(null)
 
   if (page === 'customer-login') {
     return (
       <Login
         role="customer"
         onBack={() => setPage('home')}
-      />
-    )
-  }
+       onLogin={data => {
+        setCustomer(data)
+        setPage('customer-dashboard')
+      }}
+    />
+  )
+}
+if (page === 'shop') {
+  return (
+    <Shop
+      onBack={() => setPage(customer ? 'customer-dashboard' : 'home')}
+      backLabel={customer ? 'Back to Dashboard' : 'Back to Homepage'}
+    />
+  )
+}
+if (page === 'chatbot') {
+  return (
+    <CustomerHelp
+    customer={customer}
+      onBack={() => setPage(customer ? 'customer-dashboard' : 'home')}
+      backLabel={customer ? 'Back to Dashboard' : 'Back to Homepage'}
+    />
+  )
+}
+ if (page === 'customer-dashboard' && customer) {
+  return (
+    <CustomerDashboard
+      customer={customer}
+      onNavigate={nextPage => setPage(nextPage)}
+      onLogout={() => {
+        setCustomer(null)
+        setPage('home')
+      }}
+    />
+  )
+}   
+  
 
   if (page === 'staff-login') {
   return (
@@ -43,9 +81,21 @@ if (page === 'inventory') {
           </h1>
 
           <div className="flex flex-row items-center gap-6">
-            <a href="#">Groceries</a>
+            <button
+  type="button"
+  onClick={() => setPage('shop')}
+  className="hover:underline"
+>
+  Groceries
+</button>
             <a href="#">Meal Planner</a>
-            <a href="#">Help</a>
+            <button
+  type="button"
+  onClick={() => setPage('chatbot')}
+  className="hover:underline"
+>
+  Help
+</button>
 
             <button
               type="button"
@@ -77,9 +127,13 @@ if (page === 'inventory') {
 
         {/* Main buttons */}
         <div className="flex gap-5 mt-8">
-          <button className="bg-green-700 text-white px-10 py-5 rounded-xl hover:bg-green-900">
-            SHOP
-          </button>
+          <button
+  type="button"
+  onClick={() => setPage('shop')}
+  className="bg-green-700 text-white px-10 py-5 rounded-xl hover:bg-green-900"
+>
+  SHOP
+</button>
 
           <button className="bg-white text-green-800 px-10 py-5 rounded-xl border border-green-700 hover:bg-green-100">
             MEAL PLANNER
@@ -92,16 +146,21 @@ if (page === 'inventory') {
         <h2 className="text-2xl font-bold text-green-900 mb-5">
           How can we help you?
         </h2>
-
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          <div className="bg-white p-6 rounded-xl shadow">
-            <h3 className="font-bold text-xl text-green-800">
-              Collect
-            </h3>
-            <p className="mt-2">
-              Collect your groceries at your nearest store
-            </p>
-          </div>
+
+        <button
+  type="button"
+  onClick={() => setPage('shop')}
+  className="text-left bg-white p-6 rounded-xl shadow hover:bg-green-100 transition"
+>
+  <h3 className="font-bold text-xl text-green-800">
+    Collect
+  </h3>
+
+  <p className="mt-2">
+    Collect your groceries at your nearest store
+  </p>
+</button>
 
           <div className="bg-white p-6 rounded-xl shadow">
             <h3 className="font-bold text-xl text-green-800">
@@ -129,16 +188,21 @@ if (page === 'inventory') {
           Staff
         </h2>
 
-        <div className="bg-white p-6 rounded-xl shadow">
-          <h3 className="font-bold text-xl text-green-800">
-            Staff Inventory
-          </h3>
+       <button
+  type="button"
+  onClick={() => setPage('staff-login')}
+  className="w-full text-left bg-white p-6 rounded-xl shadow hover:bg-green-100 transition"
+>
+  <h3 className="font-bold text-xl text-green-800">
+    Staff Inventory
+  </h3>
 
-          <p className="mt-2">
-            Manage Stock
-          </p>
-        </div>
-      </section>
+  <p className="mt-2">
+    Manage Stock
+  </p>
+</button>
+</section>
+
 
       {/* Footer */}
       <footer className="bg-green-800 text-white p-5 text-center mt-10">

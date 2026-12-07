@@ -39,7 +39,7 @@ function Login({ role, onBack, onLogin }) {
 
       setSuccess(true)
       setMessage(`Welcome, ${data.name}!`)
-      setPassword('')
+    
 
       if (onLogin) {
         onLogin(data)
@@ -47,6 +47,7 @@ function Login({ role, onBack, onLogin }) {
     } catch {
       setMessage('Unable to connect to the backend.')
     } finally {
+      setPassword('')
       setLoading(false)
     }
   }
