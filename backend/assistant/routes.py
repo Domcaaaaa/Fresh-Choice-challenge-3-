@@ -244,19 +244,67 @@ def meal_plan():
 
     products.sort(key=lambda p: p.category.lower() not in categories)
 
+   
+    #new catagory sorting
+    meal_categories = {
+        "Breakfast": {
+            "bread", "bakery", "cheese", "dairy",
+            "fruit", "cereal", "yogurt"
+        },
+        "Lunch": {
+            "bread", "bakery", "cheese", "vegetables",
+            "salad", "meat", "pasta"
+        },
+        "Dinner": {
+            "pasta", "meat", "fish", "vegetables",
+            "rice", "sauce"
+        }
+    }
+
+    products.sort(
+        key=lambda p: p.category.lower() not in categories
+    )
+
+    suitable_meals = {}
+
+    for meal, allowed_categories in meal_categories.items():
+        suitable_meals[meal] = [
+            p for p in products
+            if p.category.lower() in allowed_categories
+        ]
+
+    unavailable = [
+        meal for meal, items in suitable_meals.items()
+        if not items
+    ]
+    if unavailable:
+        return error(
+            "No suitable in-stock products for: "
+            + ", ".join(unavailable),
+            409
+        )
+
+    #new meal generator
     meals = []
+
     for day in range(1, days + 1):
-        for i, meal in enumerate(["Breakfast", "Lunch", "Dinner"]):
-            selected = products[(day - 1) * 3 + i:(day - 1) * 3 + i + 1]
+        for meal, suitable_products in suitable_meals.items():
+
+            selected = suitable_products[:3]
 
             meals.append({
                 "day": day,
                 "meal": meal,
                 "products": [
-                    {"id": p.id, "name": p.name, "category": p.category}
+                    {
+                        "id": p.id,
+                        "name": p.name,
+                        "category": p.category
+                    }
                     for p in selected
                 ]
             })
+
 
     return jsonify({
         "customer_id": customer_id,
