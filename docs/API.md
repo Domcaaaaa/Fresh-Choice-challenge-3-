@@ -204,8 +204,6 @@ When the bot can't help, it should create a support ticket and return its `ticke
 | GET | `/customers/{id}/preferences` | Dietary tags and allergies |
 | PUT | `/customers/{id}/preferences` | Save them |
 
-
-
 `PUT /customers/{id}/preferences` body:
 ```json
 {"dietary_tags": ["vegetarian"], "allergies": ["nuts"]}

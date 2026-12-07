@@ -213,13 +213,11 @@ def meal_plan():
 
     if customer_id is None or location_id is None or not 1 <= days <= 7:
         return error("Invalid or missing parameters", 400)
-
     customer = Customer.query.get(customer_id)
     if not customer:
         return error("customer not found", 404)
 
     pref = Preference.query.filter_by(customer_id=customer_id).first()
-
     allergies = {t.lower().strip() for t in split_tags(pref.allergies)} if pref else set()
     dietary = {t.lower().strip() for t in split_tags(pref.dietary_tags)} if pref else set()
 
@@ -228,14 +226,12 @@ def meal_plan():
         for p in Purchase.query.filter_by(customer_id=customer_id).all()
         if p.product
     }
-
     stock_ids = {
         s.product_id for s in Stock.query.filter_by(location_id=location_id)
         .filter(Stock.on_hand > 0).all()
     }
 
     products = Product.query.filter(Product.id.in_(stock_ids)).all() if stock_ids else []
-
     products = [
         p for p in products
         if not allergies.intersection(
