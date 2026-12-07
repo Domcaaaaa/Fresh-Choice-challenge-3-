@@ -39,9 +39,25 @@ Example stock row:
 ```
 
 `POST /stock/sale` body (`customer_id` optional):
-```json
+```json4981
 {"location_id": 1, "product_id": 3, "quantity": 2, "customer_id": 2}
 ```
+
+### Stock availability
+
+GET /api/stock?location=1
+
+Each stock row also includes:
+- reserved: total quantity held by active reservations.
+- available: non-expired batch quantities minus active reservations
+  on those batches.
+
+Physical stock remains in on_hand. Expired stock is excluded from
+available. Undated stock is treated as sellable in this prototype.
+
+A reservation that later expires still holds its allocated quantities
+until cancelled or collected. Its expired batch contributes nothing
+to available.
 
 ### Stock alerts
 
@@ -266,3 +282,109 @@ Errors use this format:
 ```json
 {"error": "message"}
 ```
+
+## Planned order reservations
+
+A reservation can contain several products from one store.
+
+- Creating a reservation holds stock without reducing physical stock.
+- Direct sales cannot use reserved quantities.
+- Cancellation releases the held quantities.
+- Collection deducts the held items and records the purchases.
+- Repeating collection or cancellation must not change stock twice.
+- Expired batches cannot be reserved or collected.
+- Waste registration cannot remove quantities held by an active reservation.
+
+Proposed endpoints:
+- POST /api/reservations — reserve products.
+- GET /api/reservations/{id} — view a reservation.
+- POST /api/reservations/{id}/cancel — release it.
+- POST /api/reservations/{id}/collect — complete the sale.
+
+Available stock means non-expired stock minus active reservations.
+
+### Create a reservation
+
+POST /api/reservations
+
+Request body:
+
+```json
+{
+  "location_id": 1,
+  "customer_id": 2,
+  "items": [
+    {"product_id": 1, "quantity": 3},
+    {"product_id": 2, "quantity": 1}
+  ]
+}
+```
+
+- location_id is required.
+- customer_id is optional.
+- items must contain at least one product.
+- IDs and quantities must be positive integers.
+- A product may appear only once per request.
+
+The backend allocates available, non-expired batches in expiry order.
+Undated batches are used last.
+Quantities already held by active reservations are unavailable.
+
+Either the whole reservation succeeds or nothing is reserved.
+Physical stock quantities remain unchanged.
+
+Success: 201 Created, returning the reservation ID, status and items.
+
+Errors:
+- 400: invalid request fields or duplicate products.
+- 404: store, product or supplied customer does not exist.
+- 409: insufficient available stock or inconsistent stock totals.
+
+### Cancel a reservation
+
+POST /api/reservations/{id}/cancel
+
+No request body is required.
+
+Returns 200 with the reservation ID and status "cancelled".
+Cancelling an already-cancelled reservation also returns 200.
+Returns 404 if the reservation does not exist.
+Returns 409 if the reservation has already been collected.
+
+Cancellation releases the reservation without changing physical stock.
+
+### Collect a reservation
+
+POST /api/reservations/{id}/collect
+
+No request body is required.
+
+Collection deducts the allocated quantities from their batches
+and stock totals, records a purchase for each product, and changes
+the reservation status to "collected". All changes are saved together.
+
+Success: 200 with the reservation ID and status "collected".
+Repeating collection returns 200 without deducting stock or
+creating purchases again.
+
+Errors:
+- 404: reservation does not exist.
+- 409: reservation was cancelled, an allocated batch has expired,
+  or stock and allocation quantities are inconsistent.
+
+A rejected collection changes nothing.
+
+### View a reservation
+
+GET /api/reservations/{id}
+
+Returns 200 with:
+- id, location_id and customer_id
+- status, created_at and completed_at
+- items containing product_id, product_name, quantity and allocations
+- each allocation contains batch_id, quantity and expiry_date
+
+Returns 404 if the reservation does not exist.
+
+Allocations remain visible after cancellation or collection as history.
+This endpoint does not change stock.
