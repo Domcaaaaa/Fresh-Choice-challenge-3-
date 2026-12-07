@@ -199,8 +199,10 @@ oldest first, or an empty list for a new conversation. Supply a positive integer
 customer ID (400 if missing or invalid) and the login cookie (401 if signed out).
 Requesting another customer's ID returns 403.
 
-When running Flask from the backend folder, set `GEMINI_API_KEY` in the environment
-or in the local `.env` file. Flask sends the current message, up to eight recent
+Without a Gemini key, questions that need AI return `unavailable`.
+Customers can still type `talk to staff` to open a support ticket.
+To enable Gemini, copy `backend/.env.example` to `backend/.env` on a fresh checkout
+and fill in `GEMINI_API_KEY`, or set it in the server environment. With a key, Flask sends the current message, up to eight recent
 messages, and reference information (saved store policies and hours) to
 `gemini-3.5-flash-lite`. Guest context uses message IDs in the signed session cookie.
 

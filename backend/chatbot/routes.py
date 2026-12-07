@@ -48,8 +48,8 @@ def conversation_reply(message, customer_id):
     if re.fullmatch(r"(?:(?:ok|okay)[\s,]+)?(?:ty|thx|thanks|thank you)[.! ]*", message.casefold()):
         return "answer", "You're welcome!"
 
-    api_key = os.getenv("GEMINI_API_KEY")
-    if api_key:
+    api_key = os.environ.get("GEMINI_API_KEY")
+    if api_key and api_key.strip():
         history = ChatMessage.query.filter_by(customer_id=customer_id)
         if customer_id is None:
             # Each guest's signed cookie contains only their own recent message IDs.
