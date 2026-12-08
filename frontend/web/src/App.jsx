@@ -5,10 +5,25 @@ import Inventory from './Inventory'
 import CustomerDashboard from './CustomerDashboard'
 import Shop from './Shop'
 import CustomerHelp from './CustomerHelp'
+import Preferences from './Preferences'
+import MealPlanner from './MealPlanner'
 
 function App() {
   const [page, setPage] = useState('home')
   const [customer, setCustomer] = useState(null)
+  function openMealPlanner() {
+  if (customer) {
+    setPage('meal-planner')
+  } else {
+    const confirmed = window.confirm(
+      'Please log in to your customer account to use the Meal Planner and receive personalized meal suggestions.'
+    )
+
+    if (confirmed) {
+      setPage('customer-login')
+    }
+  }
+}
 
   if (page === 'customer-login') {
     return (
@@ -36,6 +51,23 @@ if (page === 'chatbot') {
     customer={customer}
       onBack={() => setPage(customer ? 'customer-dashboard' : 'home')}
       backLabel={customer ? 'Back to Dashboard' : 'Back to Homepage'}
+    />
+  )
+}
+if (page === 'meal-planner' && customer) {
+  return (
+    <MealPlanner
+      customer={customer}
+      onBack={() => setPage('customer-dashboard')}
+      onPreferences={() => setPage('preferences')}
+    />
+  )
+}
+if (page === 'preferences' && customer) {
+  return (
+    <Preferences
+      customer={customer}
+      onBack={() => setPage('customer-dashboard')}
     />
   )
 }
@@ -88,7 +120,13 @@ if (page === 'inventory') {
 >
   Groceries
 </button>
-            <a href="#">Meal Planner</a>
+            <button
+  type="button"
+  onClick={openMealPlanner}
+  className="hover:underline"
+>
+  Meal Planner
+</button>
             <button
   type="button"
   onClick={() => setPage('chatbot')}
@@ -116,6 +154,7 @@ if (page === 'inventory') {
         </nav>
       </header>
 
+      
       <main className="p-10">
         <h2 className="text-4xl font-bold text-green-900">
           Supermarket FreshChoice
@@ -128,14 +167,18 @@ if (page === 'inventory') {
         {/* Main buttons */}
         <div className="flex gap-5 mt-8">
           <button
-  type="button"
-  onClick={() => setPage('shop')}
-  className="bg-green-700 text-white px-10 py-5 rounded-xl hover:bg-green-900"
->
-  SHOP
-</button>
+            type="button"
+            onClick={() => setPage('shop')}
+            className="bg-green-700 text-white px-10 py-5 rounded-xl hover:bg-green-900"
+          >
+            SHOP
+          </button>
 
-          <button className="bg-white text-green-800 px-10 py-5 rounded-xl border border-green-700 hover:bg-green-100">
+          <button
+            type="button"
+            onClick={openMealPlanner}
+            className="bg-white text-green-800 px-10 py-5 rounded-xl border border-green-700 hover:bg-green-100"
+          >
             MEAL PLANNER
           </button>
         </div>
@@ -146,46 +189,54 @@ if (page === 'inventory') {
         <h2 className="text-2xl font-bold text-green-900 mb-5">
           How can we help you?
         </h2>
+
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <button
+            type="button"
+            onClick={() => setPage('shop')}
+            className="text-left bg-white p-6 rounded-xl shadow hover:bg-green-100 transition"
+          >
+            <h3 className="font-bold text-xl text-green-800">
+              Collect
+            </h3>
+            <p className="mt-2">
+              Collect your groceries at your nearest store
+            </p>
+          </button>
 
-        <button
-  type="button"
-  onClick={() => setPage('shop')}
-  className="text-left bg-white p-6 rounded-xl shadow hover:bg-green-100 transition"
->
-  <h3 className="font-bold text-xl text-green-800">
-    Collect
-  </h3>
-
-  <p className="mt-2">
-    Collect your groceries at your nearest store
-  </p>
-</button>
-
-          <div className="bg-white p-6 rounded-xl shadow">
+          <button
+            type="button"
+            onClick={openMealPlanner}
+            className="text-left bg-white p-6 rounded-xl shadow hover:bg-green-100 transition"
+          >
             <h3 className="font-bold text-xl text-green-800">
               Meal Planner
             </h3>
             <p className="mt-2">
               Find the right meal for you!
             </p>
-          </div>
+          </button>
 
-         <button
-  type="button"
-  onClick={() => setPage('chatbot')}
-  className="text-left bg-white p-6 rounded-xl shadow hover:bg-green-100 transition"
->
-  <h3 className="font-bold text-xl text-green-800">
-    Customer Helper
-  </h3>
-  <p className="mt-2">
-    Get help finding products and information
-  </p>
-</button>
-</div>
-</section>
+          <button
+            type="button"
+            onClick={() => setPage('chatbot')}
+            className="text-left bg-white p-6 rounded-xl shadow hover:bg-green-100 transition"
+          >
+            <h3 className="font-bold text-xl text-green-800">
+              Customer Helper
+            </h3>
+            <p className="mt-2">
+              Get help finding products and information
+            </p>
+          </button>
+        </div>
+      </section>
 
+
+      
+
+ 
+ 
       {/* Staff section */}
       <section className="px-10 py-8">
         <h2 className="text-2xl font-bold text-green-900 mb-5">
