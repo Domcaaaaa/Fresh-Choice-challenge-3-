@@ -171,16 +171,20 @@ if (page === 'inventory') {
             </p>
           </div>
 
-          <div className="bg-white p-6 rounded-xl shadow">
-            <h3 className="font-bold text-xl text-green-800">
-              Customer Helper
-            </h3>
-            <p className="mt-2">
-              Get help finding products and information
-            </p>
-          </div>
-        </div>
-      </section>
+         <button
+  type="button"
+  onClick={() => setPage('chatbot')}
+  className="text-left bg-white p-6 rounded-xl shadow hover:bg-green-100 transition"
+>
+  <h3 className="font-bold text-xl text-green-800">
+    Customer Helper
+  </h3>
+  <p className="mt-2">
+    Get help finding products and information
+  </p>
+</button>
+</div>
+</section>
 
       {/* Staff section */}
       <section className="px-10 py-8">
