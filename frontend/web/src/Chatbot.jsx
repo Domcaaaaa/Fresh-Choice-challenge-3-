@@ -85,7 +85,7 @@ function Chatbot({ locations = [], customer = null }) {
         </p>
 
         <p className="text-sm text-green-100 mt-2">
-          Prototype: automated answers are still under development.
+          Automated answers may be limited. Contact staff if you need additional assistance.
         </p>
       </header>
 
