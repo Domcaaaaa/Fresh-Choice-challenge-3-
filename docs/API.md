@@ -39,9 +39,25 @@ Example stock row:
 ```
 
 `POST /stock/sale` body (`customer_id` optional):
-```json
+```json4981
 {"location_id": 1, "product_id": 3, "quantity": 2, "customer_id": 2}
 ```
+
+### Stock availability
+
+GET /api/stock?location=1
+
+Each stock row also includes:
+- reserved: total quantity held by active reservations.
+- available: non-expired batch quantities minus active reservations
+  on those batches.
+
+Physical stock remains in on_hand. Expired stock is excluded from
+available. Undated stock is treated as sellable in this prototype.
+
+A reservation that later expires still holds its allocated quantities
+until cancelled or collected. Its expired batch contributes nothing
+to available.
 
 ### Stock alerts
 
@@ -131,7 +147,10 @@ either `customer` or `staff`.
 
 Missing or invalid fields return `400 Bad Request`. An unknown email or an
 incorrect password returns `401 Unauthorized` with `{"error": "Invalid email or password"}`.
-Login only checks credentials. The prototype has no login session or staff access check on ticket routes.
+Successful login sets a signed session cookie. Send that cookie with subsequent
+requests. Both ticket routes require staff access (401 if signed out, 403 for a
+customer). Set `FRESHCHOICE_SECRET_KEY` to keep sessions valid across server
+restarts and workers. Local development uses a temporary random key by default.
 
 ### List FAQs
 
@@ -181,9 +200,36 @@ On success, the route saves the change and returns the updated ticket with `200 
 A missing or unsupported status returns `400 Bad Request` with `{"error": "Invalid status"}`.
 A valid update for an unknown ticket ID returns `404 Not Found` with `{"error": "Ticket not found"}`.
 
-### Planned chat behaviour
+### Chat and staff handover
 
-Chat and chat history currently return example data. The intended
+Send a JSON object with a non-empty `message` (up to 2,000 characters, 32 KiB
+maximum request body). The model answers customer messages directly or asks one
+clarifying question when it needs a detail. Send the session cookie on subsequent
+requests to continue the conversation. Replies have intent `answer` or
+`follow_up` and a null ticket ID. If the customer requests or accepts staff help,
+the backend creates an open ticket and returns `handover` with its ID. If Gemini is unavailable, the bot checks saved opening hours, stock and FAQs.
+An unmatched question returns `unavailable` and offers staff help. Both messages are saved.
+
+`GET /api/chat/history?customer=2` returns the signed-in customer's messages
+oldest first, or an empty list for a new conversation. Supply a positive integer
+customer ID (400 if missing or invalid) and the login cookie (401 if signed out).
+Requesting another customer's ID returns 403.
+
+Without a Gemini key, the same offline replies are available.
+Customers can still type `talk to staff` to open a support ticket.
+To enable Gemini, copy `backend/.env.example` to `backend/.env` on a fresh checkout
+and fill in `GEMINI_API_KEY`, or set it in the server environment. With a key, Flask sends the current message, up to eight recent
+messages, and reference information (saved store policies and hours) to
+`gemini-3.5-flash-lite`. Guest context uses message IDs in the signed session cookie.
+
+Tickets and messages use the signed-in customer's ID. Guests can omit
+`customer_id` for anonymous chat. Supplying an ID requires a matching login.
+The development server allows five new tickets per minute per signed-in
+account or guest IP address. Further handovers return 429 during that window.
+
+### Planned stock reply
+
+The planned stock lookup uses this
 `POST /chat` body (`customer_id` and `location_id` optional):
 ```json
 {"message": "Is oat drink in stock?", "customer_id": 2, "location_id": 1}
@@ -193,7 +239,7 @@ Response:
 {"reply": "Oat drink 1L (aisle 4, shelf C) — Veldhoven: in stock", "intent": "stock", "ticket_id": null}
 ```
 
-When the bot can't help, it should create a support ticket and return its `ticket_id`.
+If the bot cannot resolve a question, it offers to open a staff ticket.
 
 ## Assistant (owner: shopping assistant)
 
@@ -208,6 +254,36 @@ When the bot can't help, it should create a support ticket and return its `ticke
 ```json
 {"dietary_tags": ["vegetarian"], "allergies": ["nuts"]}
 ```
+Meal plan
+GET /api/meal-plan?customer=2&location=1&days=3 generates based on the customer's preferences, purchase history and available stock at the selected store.
+
+Parameters:
+customer: required customer ID.
+location: required store ID.
+days: number of days (optional, default: 3, minimum: 1, maximum: 7).
+The meal plan contains breakfast, lunch and dinner for each day.
+
+Rules:
+Only products in stock at the selected store are showed.
+Products containing any of the customer allergens are automatically removed.
+Products should match the customer dietary preferences.
+Previously purchased product categories receive priority.
+
+Example response:
+{
+  "customer_id": 2,
+  "location_id": 1,
+  "days": 1,
+  "meals": [
+    {
+      "day": 1,
+      "meal": "Breakfast",
+      "products": [
+        {"id": 5, "name": "Banana", "category": "Fruit"}
+      ]
+    }
+  ]
+}
 
 
 ## Planned (not built yet)
@@ -266,3 +342,109 @@ Errors use this format:
 ```json
 {"error": "message"}
 ```
+
+## Planned order reservations
+
+A reservation can contain several products from one store.
+
+- Creating a reservation holds stock without reducing physical stock.
+- Direct sales cannot use reserved quantities.
+- Cancellation releases the held quantities.
+- Collection deducts the held items and records the purchases.
+- Repeating collection or cancellation must not change stock twice.
+- Expired batches cannot be reserved or collected.
+- Waste registration cannot remove quantities held by an active reservation.
+
+Proposed endpoints:
+- POST /api/reservations — reserve products.
+- GET /api/reservations/{id} — view a reservation.
+- POST /api/reservations/{id}/cancel — release it.
+- POST /api/reservations/{id}/collect — complete the sale.
+
+Available stock means non-expired stock minus active reservations.
+
+### Create a reservation
+
+POST /api/reservations
+
+Request body:
+
+```json
+{
+  "location_id": 1,
+  "customer_id": 2,
+  "items": [
+    {"product_id": 1, "quantity": 3},
+    {"product_id": 2, "quantity": 1}
+  ]
+}
+```
+
+- location_id is required.
+- customer_id is optional.
+- items must contain at least one product.
+- IDs and quantities must be positive integers.
+- A product may appear only once per request.
+
+The backend allocates available, non-expired batches in expiry order.
+Undated batches are used last.
+Quantities already held by active reservations are unavailable.
+
+Either the whole reservation succeeds or nothing is reserved.
+Physical stock quantities remain unchanged.
+
+Success: 201 Created, returning the reservation ID, status and items.
+
+Errors:
+- 400: invalid request fields or duplicate products.
+- 404: store, product or supplied customer does not exist.
+- 409: insufficient available stock or inconsistent stock totals.
+
+### Cancel a reservation
+
+POST /api/reservations/{id}/cancel
+
+No request body is required.
+
+Returns 200 with the reservation ID and status "cancelled".
+Cancelling an already-cancelled reservation also returns 200.
+Returns 404 if the reservation does not exist.
+Returns 409 if the reservation has already been collected.
+
+Cancellation releases the reservation without changing physical stock.
+
+### Collect a reservation
+
+POST /api/reservations/{id}/collect
+
+No request body is required.
+
+Collection deducts the allocated quantities from their batches
+and stock totals, records a purchase for each product, and changes
+the reservation status to "collected". All changes are saved together.
+
+Success: 200 with the reservation ID and status "collected".
+Repeating collection returns 200 without deducting stock or
+creating purchases again.
+
+Errors:
+- 404: reservation does not exist.
+- 409: reservation was cancelled, an allocated batch has expired,
+  or stock and allocation quantities are inconsistent.
+
+A rejected collection changes nothing.
+
+### View a reservation
+
+GET /api/reservations/{id}
+
+Returns 200 with:
+- id, location_id and customer_id
+- status, created_at and completed_at
+- items containing product_id, product_name, quantity and allocations
+- each allocation contains batch_id, quantity and expiry_date
+
+Returns 404 if the reservation does not exist.
+
+Allocations remain visible after cancellation or collection as history.
+This endpoint does not change stock.

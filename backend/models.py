@@ -140,6 +140,100 @@ class Stock(db.Model):
             "expiry_date": self.expiry_date.isoformat() if self.expiry_date else None,
         }
 
+class Reservation(db.Model):
+    __tablename__ = "reservations"
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    location_id = db.Column(
+        db.Integer,
+        db.ForeignKey("locations.id"),
+        nullable=False
+    )
+    customer_id = db.Column(
+        db.Integer,
+        db.ForeignKey("customers.id"),
+        nullable=True
+    )
+
+    status = db.Column(
+        db.String(20),
+        nullable=False,
+        default="active"
+    )
+    created_at = db.Column(
+        db.DateTime,
+        nullable=False,
+        default=datetime.utcnow
+    )
+    completed_at = db.Column(db.DateTime)
+
+    __table_args__ = (
+        db.CheckConstraint(
+            "status IN ('active', 'cancelled', 'collected')",
+            name="ck_reservation_status"
+        ),
+    )
+
+
+class ReservationItem(db.Model):
+    __tablename__ = "reservation_items"
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    reservation_id = db.Column(
+        db.Integer,
+        db.ForeignKey("reservations.id"),
+        nullable=False
+    )
+    product_id = db.Column(
+        db.Integer,
+        db.ForeignKey("products.id"),
+        nullable=False
+    )
+    quantity = db.Column(db.Integer, nullable=False)
+
+    __table_args__ = (
+        db.CheckConstraint(
+            "quantity > 0",
+            name="ck_reservation_item_quantity_positive"
+        ),
+        db.UniqueConstraint(
+            "reservation_id",
+            "product_id",
+            name="uq_reservation_product"
+        ),
+    )
+
+
+class ReservationAllocation(db.Model):
+    __tablename__ = "reservation_allocations"
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    reservation_item_id = db.Column(
+        db.Integer,
+        db.ForeignKey("reservation_items.id"),
+        nullable=False
+    )
+    batch_id = db.Column(
+        db.Integer,
+        db.ForeignKey("stock_batches.id"),
+        nullable=False
+    )
+    quantity = db.Column(db.Integer, nullable=False)
+
+    __table_args__ = (
+        db.CheckConstraint(
+            "quantity > 0",
+            name="ck_reservation_allocation_quantity_positive"
+        ),
+        db.UniqueConstraint(
+            "reservation_item_id",
+            "batch_id",
+            name="uq_reservation_item_batch"
+        ),
+    )
 
 class Purchase(db.Model):
     """Sales register. A sale with a customer_id is loyalty-program purchase
