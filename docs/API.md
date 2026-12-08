@@ -191,15 +191,15 @@ maximum request body). The model answers customer messages directly or asks one
 clarifying question when it needs a detail. Send the session cookie on subsequent
 requests to continue the conversation. Replies have intent `answer` or
 `follow_up` and a null ticket ID. If the customer requests or accepts staff help,
-the backend creates an open ticket and returns `handover` with its ID. A service
-outage returns `unavailable` and offers staff help. Both messages are saved.
+the backend creates an open ticket and returns `handover` with its ID. If Gemini is unavailable, the bot checks saved opening hours, stock and FAQs.
+An unmatched question returns `unavailable` and offers staff help. Both messages are saved.
 
 `GET /api/chat/history?customer=2` returns the signed-in customer's messages
 oldest first, or an empty list for a new conversation. Supply a positive integer
 customer ID (400 if missing or invalid) and the login cookie (401 if signed out).
 Requesting another customer's ID returns 403.
 
-Without a Gemini key, questions that need AI return `unavailable`.
+Without a Gemini key, the same offline replies are available.
 Customers can still type `talk to staff` to open a support ticket.
 To enable Gemini, copy `backend/.env.example` to `backend/.env` on a fresh checkout
 and fill in `GEMINI_API_KEY`, or set it in the server environment. With a key, Flask sends the current message, up to eight recent

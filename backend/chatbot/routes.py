@@ -21,7 +21,7 @@ from werkzeug.security import check_password_hash
 
 from extensions import db
 from errors import error
-from models import ChatMessage, Customer, Faq, Location, SupportTicket
+from models import ChatMessage, Customer, Faq, Location, Product, Stock, SupportTicket
 
 bp = Blueprint("chatbot", __name__)
 
@@ -119,12 +119,58 @@ def conversation_reply(message, customer_id):
                     return intent, reply
         except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError, AttributeError) as exc:
             current_app.logger.warning("Gemini reply unavailable (%s)", type(exc).__name__)
-    if message.casefold().strip(" .!?") in ("help", "help me", "please help"):
-        return "unavailable", (
-            "The AI assistant is offline. You can read our FAQs at /api/faq "
-            "or type ‘talk to staff’ and I’ll open a support ticket."
-        )
-    return "unavailable", "I can’t answer right now. Try again or type ‘talk to staff’ for help."
+    return offline_reply(message)
+
+
+def offline_reply(message):
+    text = " " + " ".join(re.findall(r"\w+", message.casefold())) + " "
+    if text.strip() in {"hi", "hey", "hello", "help", "help me", "please help"}:
+        return "answer", "I can check opening hours, product stock and FAQs. How can I help?"
+
+    hours = re.search(r"\b(hours|opening|closing|open|opens|close|closes|closed)\b", text)
+    stock = re.search(r"\b(stock|available|availability|carry|do you (have|sell))\b", text)
+    if hours or stock:
+        stores = Location.query.order_by(Location.id).all()
+        named = [store for store in stores if f" {store.town.casefold()} " in text]
+        stores = named or stores
+        if hours and not stock:
+            lines = [f"{s.town}: {s.opening_hours}" for s in stores if s.opening_hours]
+            if lines:
+                return "answer", "; ".join(lines)
+        if stock:
+            matches = []
+            for product in Product.query.all():
+                # Allow "oat drink" to match the catalogue name "Oat drink 1L".
+                name = re.sub(r"\s+(?:\d+(?:kg|g|ml|l)|\([^()]+\))$", "", product.name.casefold())
+                phrase = " ".join(re.findall(r"\w+", name))
+                if phrase and f" {phrase} " in text:
+                    matches.append(product)
+            if len(matches) == 1 and stores:
+                product = matches[0]
+                quantities = dict(db.session.query(Stock.location_id, Stock.on_hand)
+                                  .filter_by(product_id=product.id).all())
+                lines = []
+                for store in stores:
+                    count = quantities.get(store.id)
+                    status = "stock unknown"
+                    if count is not None:
+                        status = "in stock" if count > 0 else "out of stock"
+                    lines.append(f"{store.town}: {status}")
+                return "answer", product.name + " — " + "; ".join(lines)
+
+    best_score = 0
+    answer = None
+    for faq in Faq.query.order_by(Faq.id):
+        if text.strip() == " ".join(re.findall(r"\w+", faq.question.casefold())):
+            return "answer", faq.answer
+        score = sum(f" {word.strip()} " in text for word in faq.keywords.casefold().split(",") if word.strip())
+        if score > best_score:
+            best_score, answer = score, faq.answer
+        elif score == best_score:
+            answer = None
+    if answer:
+        return "answer", answer
+    return "unavailable", "I couldn’t find an offline answer. Type ‘talk to staff’ to open a ticket."
 
 
 def reserve_ticket_slot(key):
