@@ -8,7 +8,10 @@ Run:  python app.py   ->  http://localhost:5001
 """
 import os
 
+from dotenv import load_dotenv
 from flask import Flask, jsonify, send_from_directory
+
+load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
 
 from config import Config
 from errors import register_error_handlers

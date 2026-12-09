@@ -147,7 +147,10 @@ either `customer` or `staff`.
 
 Missing or invalid fields return `400 Bad Request`. An unknown email or an
 incorrect password returns `401 Unauthorized` with `{"error": "Invalid email or password"}`.
-Login only checks credentials. The prototype has no login session or staff access check on ticket routes.
+Successful login sets a signed session cookie. Send that cookie with subsequent
+requests. Both ticket routes require staff access (401 if signed out, 403 for a
+customer). Set `FRESHCHOICE_SECRET_KEY` to keep sessions valid across server
+restarts and workers. Local development uses a temporary random key by default.
 
 ### List FAQs
 
@@ -197,9 +200,36 @@ On success, the route saves the change and returns the updated ticket with `200 
 A missing or unsupported status returns `400 Bad Request` with `{"error": "Invalid status"}`.
 A valid update for an unknown ticket ID returns `404 Not Found` with `{"error": "Ticket not found"}`.
 
-### Planned chat behaviour
+### Chat and staff handover
 
-Chat and chat history currently return example data. The intended
+Send a JSON object with a non-empty `message` (up to 2,000 characters, 32 KiB
+maximum request body). The model answers customer messages directly or asks one
+clarifying question when it needs a detail. Send the session cookie on subsequent
+requests to continue the conversation. Replies have intent `answer` or
+`follow_up` and a null ticket ID. If the customer requests or accepts staff help,
+the backend creates an open ticket and returns `handover` with its ID. If Gemini is unavailable, the bot checks saved opening hours, stock and FAQs.
+An unmatched question returns `unavailable` and offers staff help. Both messages are saved.
+
+`GET /api/chat/history?customer=2` returns the signed-in customer's messages
+oldest first, or an empty list for a new conversation. Supply a positive integer
+customer ID (400 if missing or invalid) and the login cookie (401 if signed out).
+Requesting another customer's ID returns 403.
+
+Without a Gemini key, the same offline replies are available.
+Customers can still type `talk to staff` to open a support ticket.
+To enable Gemini, copy `backend/.env.example` to `backend/.env` on a fresh checkout
+and fill in `GEMINI_API_KEY`, or set it in the server environment. With a key, Flask sends the current message, up to eight recent
+messages, and reference information (saved store policies and hours) to
+`gemini-3.5-flash-lite`. Guest context uses message IDs in the signed session cookie.
+
+Tickets and messages use the signed-in customer's ID. Guests can omit
+`customer_id` for anonymous chat. Supplying an ID requires a matching login.
+The development server allows five new tickets per minute per signed-in
+account or guest IP address. Further handovers return 429 during that window.
+
+### Planned stock reply
+
+The planned stock lookup uses this
 `POST /chat` body (`customer_id` and `location_id` optional):
 ```json
 {"message": "Is oat drink in stock?", "customer_id": 2, "location_id": 1}
@@ -209,7 +239,7 @@ Response:
 {"reply": "Oat drink 1L (aisle 4, shelf C) — Veldhoven: in stock", "intent": "stock", "ticket_id": null}
 ```
 
-When the bot can't help, it should create a support ticket and return its `ticket_id`.
+If the bot cannot resolve a question, it offers to open a staff ticket.
 
 ## Assistant (owner: shopping assistant)
 
