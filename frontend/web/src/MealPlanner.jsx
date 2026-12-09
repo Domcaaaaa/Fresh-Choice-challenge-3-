@@ -7,6 +7,7 @@ function MealPlanner({ customer, onBack, onPreferences }) {
   const [location, setLocation] = useState('')
   const [days, setDays] = useState(3)
   const [meals, setMeals] = useState([])
+  const [notes, setNotes] = useState([])
   const [loading, setLoading] = useState(false)
   const [locationsLoading, setLocationsLoading] = useState(true)
   const [error, setError] = useState('')
@@ -49,6 +50,7 @@ function MealPlanner({ customer, onBack, onPreferences }) {
     setLoading(true)
     setError('')
     setMeals([])
+    setNotes([])
 
     try {
       const params = new URLSearchParams({
@@ -69,6 +71,7 @@ function MealPlanner({ customer, onBack, onPreferences }) {
       }
 
       setMeals(data.meals)
+      setNotes(Array.isArray(data.notes) ? data.notes : [])
     } catch (err) {
       setError(err.message)
     } finally {
@@ -122,6 +125,7 @@ function MealPlanner({ customer, onBack, onPreferences }) {
                 onChange={event => {
                   setLocation(event.target.value)
                   setMeals([])
+                  setNotes([])
                 }}
                 disabled={loading || locationsLoading}
                 className="w-full border rounded-lg p-3"
@@ -152,6 +156,7 @@ function MealPlanner({ customer, onBack, onPreferences }) {
                 onChange={event => {
                   setDays(Number(event.target.value))
                   setMeals([])
+                  setNotes([])
                 }}
                 disabled={loading}
                 className="w-full border rounded-lg p-3"
@@ -190,6 +195,14 @@ function MealPlanner({ customer, onBack, onPreferences }) {
           </p>
         )}
 
+        {notes.length > 0 && (
+          <div className="bg-yellow-50 border border-yellow-300 text-yellow-800 rounded-lg p-4 mt-6">
+            {notes.map(note => (
+              <p key={note}>{note}</p>
+            ))}
+          </div>
+        )}
+
         {meals.length > 0 && (
           <section className="mt-8">
             <h3 className="text-2xl font-bold text-green-800">
@@ -226,7 +239,11 @@ function MealPlanner({ customer, onBack, onPreferences }) {
                           </p>
                         ) : (
                           <ul className="space-y-3">
-                            {meal.products.map(product => (
+                            {meal.products
+                              .filter((product, index, list) =>
+                                list.findIndex(item => item.id === product.id) === index
+                              )
+                              .map(product => (
                               <li
                                 key={product.id}
                                 className="border-b pb-2"
