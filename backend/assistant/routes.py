@@ -263,54 +263,71 @@ def meal_plan():
         )
     ]
 
-    meal_categories = {
-        "Breakfast": {
-            "bread", "bakery", "cheese", "dairy",
-            "fruit", "cereal", "yogurt"
-        },
-        "Lunch": {
-            "bread", "bakery", "cheese", "vegetables",
-            "salad", "meat", "pasta"
-        },
-        "Dinner": {
-            "pasta", "meat", "fish", "vegetables",
-            "rice"
-        }
+    # Each meal is built from roles, one product per role, so a meal is
+    # e.g. bread + cheese + salad instead of three random products.
+    # The first role is the main part: without it the meal is skipped.
+    meal_roles = {
+        "Breakfast": [
+            {"bakery", "bread", "cereal"},
+            {"dairy", "dairy alternatives", "yogurt", "cheese"},
+            {"fruit"},
+        ],
+        "Lunch": [
+            {"bakery", "bread"},
+            {"cheese", "cold cuts"},
+            {"salad"},
+        ],
+        "Dinner": [
+            {"pasta", "rice"},
+            {"meat", "fish", "meat substitutes"},
+            {"vegetables"},
+        ],
     }
 
+    # products from categories the customer bought before come first
     products.sort(
         key=lambda p: p.category.lower().strip() not in categories
     )
 
-    suitable_meals = {}
-
-    for meal, allowed_categories in meal_categories.items():
-        suitable_meals[meal] = [
+    def in_categories(allowed):
+        return [
             p for p in products
-            if p.category.lower().strip() in allowed_categories
+            if p.category.lower().strip() in allowed
         ]
+
+    sauces = in_categories({"sauces", "sauce"})
 
     meals = []
     unavailable = []
 
     for day in range(1, days + 1):
-        for meal, suitable_products in suitable_meals.items():
+        for meal_index, (meal, roles) in enumerate(meal_roles.items()):
+            selected = []
 
-            if not suitable_products:
+            for role_index, allowed in enumerate(roles):
+                options = [
+                    p for p in in_categories(allowed)
+                    if p not in selected
+                ]
+                if not options:
+                    continue
+                # rotate per day so the days differ
+                pick = (day - 1 + meal_index + role_index) % len(options)
+                selected.append(options[pick])
+
+                # pasta gets a sauce when there is one
+                if (role_index == 0
+                        and options[pick].category.lower().strip() == "pasta"
+                        and sauces):
+                    selected.append(sauces[(day - 1) % len(sauces)])
+
+            main_found = any(
+                p.category.lower().strip() in roles[0] for p in selected
+            )
+            if not main_found:
                 if meal not in unavailable:
                     unavailable.append(meal)
                 continue
-
-            start = ((day - 1) * 3) % len(suitable_products)
-
-            selected = (
-                suitable_products[start:start + 3]
-            )
-
-            if len(selected) < 3:
-                selected += suitable_products[
-                    :3 - len(selected)
-                ]
 
             meals.append({
                 "day": day,

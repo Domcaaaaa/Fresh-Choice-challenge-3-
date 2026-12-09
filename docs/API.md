@@ -238,6 +238,11 @@ Only products in stock at the selected store are showed.
 Products containing any of the customer allergens are automatically removed.
 Products should match the customer dietary preferences.
 Previously purchased product categories receive priority.
+Each meal is built from roles, one product per role, and the products rotate per day:
+- Breakfast: bread or cereal + dairy, dairy alternative, yogurt or cheese + fruit.
+- Lunch: bread + cheese or cold cuts + salad.
+- Dinner: pasta or rice + meat, fish or meat substitute + vegetables. Pasta also gets a sauce when one is in stock.
+A role with no suitable product is left out (for example no meat for vegetarians). If the first role (bread/cereal, bread, pasta/rice) has no product, that meal is skipped and listed in `notes`.
 
 Example response:
 {
@@ -249,11 +254,16 @@ Example response:
       "day": 1,
       "meal": "Breakfast",
       "products": [
-        {"id": 5, "name": "Banana", "category": "Fruit"}
+        {"id": 11, "name": "Wholegrain bread", "category": "Bakery"},
+        {"id": 12, "name": "Greek yogurt 500g", "category": "Yogurt"},
+        {"id": 5, "name": "Bananas (bunch)", "category": "Fruit"}
       ]
     }
-  ]
+  ],
+  "notes": []
 }
+
+`notes` lists meals that could not be made, e.g. `["No suitable in-stock products for: Dinner"]`. It is empty when every meal was made.
 
 
 ## Planned (not built yet)
