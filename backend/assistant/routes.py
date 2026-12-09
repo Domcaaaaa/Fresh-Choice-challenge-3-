@@ -213,39 +213,56 @@ def meal_plan():
 
     if customer_id is None or location_id is None or not 1 <= days <= 7:
         return error("Invalid or missing parameters", 400)
+
     customer = Customer.query.get(customer_id)
     if not customer:
         return error("customer not found", 404)
 
-    pref = Preference.query.filter_by(customer_id=customer_id).first()
-    allergies = {t.lower().strip() for t in split_tags(pref.allergies)} if pref else set()
-    dietary = {t.lower().strip() for t in split_tags(pref.dietary_tags)} if pref else set()
+    pref = Preference.query.filter_by(
+        customer_id=customer_id
+    ).first()
+
+    allergies = {
+        t.lower().strip()
+        for t in split_tags(pref.allergies)
+    } if pref else set()
+
+    dietary = {
+        t.lower().strip()
+        for t in split_tags(pref.dietary_tags)
+    } if pref else set()
 
     categories = {
-        p.product.category.lower()
-        for p in Purchase.query.filter_by(customer_id=customer_id).all()
+        p.product.category.lower().strip()
+        for p in Purchase.query.filter_by(
+            customer_id=customer_id
+        ).all()
         if p.product
     }
-    stock_ids = {
-        s.product_id for s in Stock.query.filter_by(location_id=location_id)
-        .filter(Stock.on_hand > 0).all()
-    }
 
-    products = Product.query.filter(Product.id.in_(stock_ids)).all() if stock_ids else []
+    stock_ids = {
+        s.product_id
+        for s in Stock.query.filter_by(
+            location_id=location_id
+        ).filter(Stock.on_hand > 0).all()
+    }
+    products = (
+        Product.query.filter(Product.id.in_(stock_ids)).all()
+        if stock_ids else []
+    )
+
     products = [
         p for p in products
         if not allergies.intersection(
-            t.lower().strip() for t in split_tags(p.allergens)
+            t.lower().strip()
+            for t in split_tags(p.allergens)
         )
         and dietary.issubset(
-            t.lower().strip() for t in split_tags(p.dietary_tags)
+            t.lower().strip()
+            for t in split_tags(p.dietary_tags)
         )
     ]
 
-    products.sort(key=lambda p: p.category.lower() not in categories)
-
-   
-    #new catagory sorting
     meal_categories = {
         "Breakfast": {
             "bread", "bakery", "cheese", "dairy",
@@ -257,12 +274,12 @@ def meal_plan():
         },
         "Dinner": {
             "pasta", "meat", "fish", "vegetables",
-            "rice", "sauce"
+            "rice"
         }
     }
 
     products.sort(
-        key=lambda p: p.category.lower() not in categories
+        key=lambda p: p.category.lower().strip() not in categories
     )
 
     suitable_meals = {}
@@ -270,27 +287,30 @@ def meal_plan():
     for meal, allowed_categories in meal_categories.items():
         suitable_meals[meal] = [
             p for p in products
-            if p.category.lower() in allowed_categories
+            if p.category.lower().strip() in allowed_categories
         ]
 
-    unavailable = [
-        meal for meal, items in suitable_meals.items()
-        if not items
-    ]
-    if unavailable:
-        return error(
-            "No suitable in-stock products for: "
-            + ", ".join(unavailable),
-            409
-        )
-
-    #new meal generator
     meals = []
+    unavailable = []
 
     for day in range(1, days + 1):
         for meal, suitable_products in suitable_meals.items():
 
-            selected = suitable_products[:3]
+            if not suitable_products:
+                if meal not in unavailable:
+                    unavailable.append(meal)
+                continue
+
+            start = ((day - 1) * 3) % len(suitable_products)
+
+            selected = (
+                suitable_products[start:start + 3]
+            )
+
+            if len(selected) < 3:
+                selected += suitable_products[
+                    :3 - len(selected)
+                ]
 
             meals.append({
                 "day": day,
@@ -305,10 +325,14 @@ def meal_plan():
                 ]
             })
 
-
     return jsonify({
         "customer_id": customer_id,
         "location_id": location_id,
         "days": days,
-        "meals": meals
+        "meals": meals,
+        "notes": (
+            ["No suitable in-stock products for: "
+             + ", ".join(unavailable)]
+            if unavailable else []
+        )
     })
