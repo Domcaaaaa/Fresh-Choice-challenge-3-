@@ -16,7 +16,7 @@ async function getData(path) {
   return data
 }
 
-function Inventory({ onLogout }) {
+function Inventory({ onLogout, onTickets }) {
   const [locations, setLocations] = useState([])
   const [location, setLocation] = useState('')
   const [stock, setStock] = useState([])
@@ -84,12 +84,23 @@ function Inventory({ onLogout }) {
           FreshChoice Staff
         </h1>
 
-        <button
-          onClick={onLogout}
-          className="bg-white text-green-800 px-5 py-2 rounded-lg"
-        >
-          Logout
-        </button>
+        <div className="flex gap-3">
+          {onTickets && (
+            <button
+              onClick={onTickets}
+              className="bg-white text-green-800 px-5 py-2 rounded-lg"
+            >
+              Support tickets
+            </button>
+          )}
+
+          <button
+            onClick={onLogout}
+            className="bg-white text-green-800 px-5 py-2 rounded-lg"
+          >
+            Logout
+          </button>
+        </div>
       </header>
 
       <main className="p-8">
