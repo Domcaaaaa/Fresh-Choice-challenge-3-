@@ -210,8 +210,9 @@ function MealPlanner({ customer, onBack, onPreferences }) {
             </h3>
 
             <p className="text-sm text-gray-600 mt-2">
-              These are product suggestions, not complete
-              nutritional meal plans. Always check product
+              Amounts are for one person per meal; the product
+              under each line is the pack to buy. These are
+              suggestions, not complete nutritional meal plans. Always check product
               packaging for allergens and expiry dates.
             </p>
 
@@ -249,11 +250,18 @@ function MealPlanner({ customer, onBack, onPreferences }) {
                                 className="border-b pb-2"
                               >
                                 <p className="font-medium">
-                                  {product.name}
+                                  {product.portion && (
+                                    <span className="text-green-800">
+                                      {product.portion}
+                                    </span>
+                                  )}{' '}
+                                  {product.name
+                                    .replace(/\s*\((\d+ pack|bunch)\)$/, '')
+                                    .replace(/\s*\d+(\.\d+)?\s?(kg|g|ml|l|L)$/, '')}
                                 </p>
 
                                 <p className="text-sm text-gray-500">
-                                  {product.category}
+                                  Buy: {product.name}
                                 </p>
                               </li>
                             ))}

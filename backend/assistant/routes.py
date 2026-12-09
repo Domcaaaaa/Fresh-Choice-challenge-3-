@@ -205,6 +205,50 @@ def set_preferences(customer_id):
 
 #meal plannner bits
 
+# Amount of a product for one person in one meal, so the plan says
+# "75 g" of rice instead of the whole 1 kg bag.
+PORTIONS_BY_NAME = {
+    "apple": "1 apple",
+    "banana": "1 banana",
+    "cucumber": "1/2 cucumber",
+    "bell pepper": "1 pepper",
+    "burger": "1 burger",
+    "cherry tomatoes": "100 g",
+    "salad bowl": "1 bowl",
+    "fillet": "1 fillet (125 g)",
+}
+PORTIONS_BY_CATEGORY = {
+    "bakery": "2 slices",
+    "bread": "2 slices",
+    "cereal": "40 g",
+    "dairy": "200 ml",
+    "dairy alternatives": "200 ml",
+    "yogurt": "150 g",
+    "cheese": "30 g",
+    "cold cuts": "3 slices",
+    "fruit": "100 g",
+    "salad": "75 g",
+    "vegetables": "150 g",
+    "meat": "125 g",
+    "fish": "125 g",
+    "meat substitutes": "150 g",
+    "pasta": "100 g",
+    "rice": "75 g",
+    "sauces": "125 g",
+    "sauce": "125 g",
+    "snacks": "30 g",
+}
+
+
+def portion_for(product):
+    name = product.name.lower()
+    for keyword, portion in PORTIONS_BY_NAME.items():
+        if keyword in name:
+            return portion
+    return PORTIONS_BY_CATEGORY.get(product.category.lower().strip(), "1 portion")
+
+
+
 @bp.get("/meal-plan")
 def meal_plan():
     customer_id = request.args.get("customer", type=int)
@@ -263,26 +307,40 @@ def meal_plan():
         )
     ]
 
-    # Each meal is built from roles, one product per role, so a meal is
-    # e.g. bread + cheese + salad instead of three random products.
-    # The first role is the main part: without it the meal is skipped.
-    meal_roles = {
+    # Each meal is built from roles, one product per role. A meal can have
+    # several options (e.g. a cereal bowl or bread for breakfast); the first
+    # role of an option is its main part and must be available.
+    meal_options = {
         "Breakfast": [
-            {"bakery", "bread", "cereal"},
-            {"dairy", "dairy alternatives", "yogurt", "cheese"},
-            {"fruit"},
+            [{"cereal"}, {"dairy", "dairy alternatives", "yogurt"}, {"fruit"}],
+            [{"bakery", "bread"}, {"cheese", "cold cuts"}, {"fruit"}],
         ],
         "Lunch": [
-            {"bakery", "bread"},
-            {"cheese", "cold cuts"},
-            {"salad"},
+            # salad bowl: salad + protein + a second salad item
+            [{"salad"}, {"fish", "cold cuts", "meat substitutes", "cheese"}, {"salad"}],
+            # sandwich, only when there is no salad in stock
+            [{"bakery", "bread"}, {"cheese", "cold cuts"}, {"salad"}],
         ],
         "Dinner": [
-            {"pasta", "rice"},
-            {"meat", "fish", "meat substitutes"},
-            {"vegetables"},
+            [{"pasta", "rice"}, {"meat", "fish", "meat substitutes"}, {"vegetables"}],
         ],
     }
+    # breakfast alternates between its options, lunch always prefers a salad
+    rotate_options = {"Breakfast"}
+
+    # extra rules for the salad bowl: leaves as the base, tomatoes or
+    # cucumber on top, and no burgers in a salad
+    salad_bowl = meal_options["Lunch"][0]
+
+    def role_filter(roles, role_index, product):
+        if roles is not salad_bowl:
+            return True
+        name = product.name.lower()
+        if role_index == 0:
+            return "salad" in name
+        if role_index == 1:
+            return "burger" not in name
+        return "salad" not in name
 
     # products from categories the customer bought before come first
     products.sort(
@@ -301,33 +359,38 @@ def meal_plan():
     unavailable = []
 
     for day in range(1, days + 1):
-        for meal_index, (meal, roles) in enumerate(meal_roles.items()):
-            selected = []
-
-            for role_index, allowed in enumerate(roles):
-                options = [
-                    p for p in in_categories(allowed)
-                    if p not in selected
-                ]
-                if not options:
-                    continue
-                # rotate per day so the days differ
-                pick = (day - 1 + meal_index + role_index) % len(options)
-                selected.append(options[pick])
-
-                # pasta gets a sauce when there is one
-                if (role_index == 0
-                        and options[pick].category.lower().strip() == "pasta"
-                        and sauces):
-                    selected.append(sauces[(day - 1) % len(sauces)])
-
-            main_found = any(
-                p.category.lower().strip() in roles[0] for p in selected
-            )
-            if not main_found:
+        for meal_index, (meal, options) in enumerate(meal_options.items()):
+            possible = [
+                o for o in options
+                if any(role_filter(o, 0, p) for p in in_categories(o[0]))
+            ]
+            if not possible:
                 if meal not in unavailable:
                     unavailable.append(meal)
                 continue
+            if meal in rotate_options:
+                roles = possible[(day - 1) % len(possible)]
+            else:
+                roles = possible[0]
+
+            selected = []
+            for role_index, allowed in enumerate(roles):
+                choices = [
+                    p for p in in_categories(allowed)
+                    if p not in selected
+                    and role_filter(roles, role_index, p)
+                ]
+                if not choices:
+                    continue
+                # rotate per day so the days differ
+                pick = (day - 1 + meal_index + role_index) % len(choices)
+                selected.append(choices[pick])
+
+                # pasta gets a sauce when there is one
+                if (role_index == 0
+                        and choices[pick].category.lower().strip() == "pasta"
+                        and sauces):
+                    selected.append(sauces[(day - 1) % len(sauces)])
 
             meals.append({
                 "day": day,
@@ -336,7 +399,8 @@ def meal_plan():
                     {
                         "id": p.id,
                         "name": p.name,
-                        "category": p.category
+                        "category": p.category,
+                        "portion": portion_for(p)
                     }
                     for p in selected
                 ]

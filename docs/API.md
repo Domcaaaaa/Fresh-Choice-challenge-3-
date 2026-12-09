@@ -239,9 +239,10 @@ Products containing any of the customer allergens are automatically removed.
 Products should match the customer dietary preferences.
 Previously purchased product categories receive priority.
 Each meal is built from roles, one product per role, and the products rotate per day:
-- Breakfast: bread or cereal + dairy, dairy alternative, yogurt or cheese + fruit.
-- Lunch: bread + cheese or cold cuts + salad.
+- Breakfast: alternates between cereal + dairy, dairy alternative or yogurt + fruit, and bread + cheese or cold cuts + fruit.
+- Lunch: a salad bowl (salad leaves + fish, cold cuts, tofu or cheese + tomatoes or cucumber). Only when no salad is in stock: bread + cheese or cold cuts + salad.
 - Dinner: pasta or rice + meat, fish or meat substitute + vegetables. Pasta also gets a sauce when one is in stock.
+Every product has a `portion` for one person in that meal (e.g. "75 g" of a 1 kg bag of rice, "1 apple"); `name` is the pack to buy.
 A role with no suitable product is left out (for example no meat for vegetarians). If the first role (bread/cereal, bread, pasta/rice) has no product, that meal is skipped and listed in `notes`.
 
 Example response:
@@ -254,9 +255,9 @@ Example response:
       "day": 1,
       "meal": "Breakfast",
       "products": [
-        {"id": 11, "name": "Wholegrain bread", "category": "Bakery"},
-        {"id": 12, "name": "Greek yogurt 500g", "category": "Yogurt"},
-        {"id": 5, "name": "Bananas (bunch)", "category": "Fruit"}
+        {"id": 14, "name": "Rolled oats 500g", "category": "Cereal", "portion": "40 g"},
+        {"id": 12, "name": "Greek yogurt 500g", "category": "Yogurt", "portion": "150 g"},
+        {"id": 5, "name": "Bananas (bunch)", "category": "Fruit", "portion": "1 banana"}
       ]
     }
   ],
