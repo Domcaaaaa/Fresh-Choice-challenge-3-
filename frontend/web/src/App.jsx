@@ -7,6 +7,7 @@ import Shop from './Shop'
 import CustomerHelp from './CustomerHelp'
 import Preferences from './Preferences'
 import MealPlanner from './MealPlanner'
+import SupportTickets from './SupportTickets'
 
 function App() {
   const [page, setPage] = useState('home')
@@ -98,6 +99,16 @@ if (page === 'preferences' && customer) {
 if (page === 'inventory') {
   return (
     <Inventory
+      onLogout={() => setPage('home')}
+      onTickets={() => setPage('tickets')}
+    />
+  )
+}
+
+if (page === 'tickets') {
+  return (
+    <SupportTickets
+      onBack={() => setPage('inventory')}
       onLogout={() => setPage('home')}
     />
   )

@@ -1,23 +1,71 @@
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 function Chatbot({ locations = [], customer = null }) {
-  const [messages, setMessages] = useState([
-    {
-      sender: 'bot',
-      text: 'Welcome to FreshChoice! How can we help you today?',
-    },
-  ])
+  const welcome = {
+    sender: 'bot',
+    text: 'Welcome to FreshChoice! How can we help you today?',
+  }
+  const [messages, setMessages] = useState([welcome])
 
   const [message, setMessage] = useState('')
   const [location, setLocation] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const logRef = useRef(null)
 
-  async function sendMessage(event) {
-    event.preventDefault()
+  // Keep the newest message in view.
+  useEffect(() => {
+    const log = logRef.current
+    if (log) log.scrollTop = log.scrollHeight
+  }, [messages, loading])
 
-    const question = message.trim()
+  // Signed-in customers see their earlier conversation.
+  useEffect(() => {
+    if (!customer?.id) return
+
+    let active = true
+
+    async function loadHistory() {
+      try {
+        const response = await fetch(
+          `/api/chat/history?customer=${customer.id}`
+        )
+        const data = await response.json()
+
+        if (!response.ok || !Array.isArray(data) || !active) return
+
+        const earlier = data.map(item => ({
+          sender: item.sender === 'customer' ? 'customer' : 'bot',
+          text: item.text,
+          ticketId: null,
+        }))
+
+        if (earlier.length > 0) {
+          setMessages([
+            ...earlier,
+            {
+              sender: 'bot',
+              text: `Welcome back, ${customer.name}! How can we help you today?`,
+            },
+          ])
+        }
+      } catch {
+        // History is optional: the chat still works without it.
+      }
+    }
+
+    loadHistory()
+
+    return () => {
+      active = false
+    }
+  }, [customer?.id, customer?.name])
+
+  async function sendMessage(event, text) {
+    event?.preventDefault()
+
+    const question = (text ?? message).trim()
 
     if (!question || loading) return
 
@@ -63,11 +111,15 @@ function Chatbot({ locations = [], customer = null }) {
 
       setMessages(previous => [
         ...previous,
-        { sender: 'bot', text: data.reply },
+        {
+          sender: 'bot',
+          text: data.reply,
+          ticketId: data.intent === 'handover' ? data.ticket_id : null,
+        },
       ])
     } catch (err) {
       setError(err.message)
-      setMessage(question)
+      if (text === undefined) setMessage(question)
     } finally {
       setLoading(false)
     }
@@ -110,6 +162,7 @@ function Chatbot({ locations = [], customer = null }) {
         </label>
 
         <div
+          ref={logRef}
           role="log"
           aria-live="polite"
           className="bg-gray-50 border rounded-xl p-4 mt-5 h-80 overflow-y-auto space-y-4"
@@ -139,6 +192,13 @@ function Chatbot({ locations = [], customer = null }) {
                 <p className="whitespace-pre-wrap break-words">
                   {item.text}
                 </p>
+
+                {item.ticketId && (
+                  <p className="mt-2 text-sm font-semibold text-green-800 bg-green-100 rounded-lg px-3 py-2">
+                    Support ticket #{item.ticketId} created. A staff
+                    member will follow up.
+                  </p>
+                )}
               </div>
             </div>
           ))}
@@ -155,6 +215,32 @@ function Chatbot({ locations = [], customer = null }) {
             {error}
           </p>
         )}
+
+        <div className="flex flex-wrap gap-2 mt-4">
+          {[
+            'What are your opening hours?',
+            'Do you have oat drink in stock?',
+          ].map(example => (
+            <button
+              key={example}
+              type="button"
+              onClick={() => sendMessage(null, example)}
+              disabled={loading}
+              className="text-sm border border-green-700 text-green-800 px-3 py-1 rounded-full hover:bg-green-50 disabled:opacity-50"
+            >
+              {example}
+            </button>
+          ))}
+
+          <button
+            type="button"
+            onClick={() => sendMessage(null, 'talk to staff')}
+            disabled={loading}
+            className="text-sm bg-yellow-100 border border-yellow-400 text-yellow-900 px-3 py-1 rounded-full hover:bg-yellow-200 disabled:opacity-50"
+          >
+            Talk to staff
+          </button>
+        </div>
 
         <form onSubmit={sendMessage} className="flex gap-3 mt-4">
           <input
